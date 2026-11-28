@@ -9,7 +9,8 @@ from .auth import identify, require_grc, require_service
 from .config import seed_on_startup
 from .database import Base, SessionLocal, engine, get_db
 from .ingest import ingest
-from .models import Finding, Incident, QuarantineItem
+from .models import Finding, Incident, QuarantineItem, Risk
+from .risk_engine import recalculate_risk_for_asset, check_bia
 from .schemas import ASSET_ID_PATTERN, AssetBody, AssetProfile, Tier
 from .schemas_events import FindingIn, IncidentIn, IngestResult
 from .seed import seed_if_empty
@@ -137,3 +138,28 @@ def list_quarantine(_service: str = Depends(require_grc), db: Session = Depends(
          "reason": r.reason, "payload": r.payload}
         for r in rows
     ]
+
+@app.get("/api/v1/risks")
+def list_risks(db: Session = Depends(get_db), _=Depends(require_grc)):
+    rows = db.query(Risk).all()
+    return [
+        {"asset_id": r.asset_id, "stride_category": r.stride_category,
+         "likelihood": r.likelihood, "impact": r.impact, "risk_score": r.risk_score,
+         "source_finding_ids": r.source_finding_ids,
+         "bia_downtime_pass": r.bia_downtime_pass, "bia_dataloss_pass": r.bia_dataloss_pass}
+        for r in rows
+    ]
+
+@app.post("/api/v1/risks/recalculate/{asset_id}")
+def recalc_risk(asset_id: str = AssetIdPath, db: Session = Depends(get_db), _=Depends(require_grc)):
+    updated = recalculate_risk_for_asset(db, asset_id)
+    return {"asset_id": asset_id, "risks_updated": len(updated)}
+
+@app.post("/api/v1/bia/{asset_id}")
+def run_bia_check(rto_minutes: float, wrt_minutes: float, data_loss_age_minutes: float,
+                   asset_id: str = AssetIdPath, db: Session = Depends(get_db), _=Depends(require_grc)):
+    try:
+        return check_bia(db, asset_id, rto_minutes, wrt_minutes, data_loss_age_minutes)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    

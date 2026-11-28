@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from .models import IngestLog, QuarantineItem
 from .registry import asset_exists
+from .risk_engine import recalculate_risk_for_asset
 
 
 def _log(db: Session, kind: str, record_id: str, version: int, action: str, service: str) -> None:
@@ -62,6 +63,8 @@ def ingest(
         )
         _log(db, kind, record_id, version, "accepted", service)
         db.commit()
+        if kind == "finding":
+            recalculate_risk_for_asset(db, asset_id)
         return 201, {"status": "accepted", "id": record_id, "version": version, "reason": None}
 
     # 2) identical duplicate
@@ -79,6 +82,8 @@ def ingest(
         existing.payload = payload
         _log(db, kind, record_id, version, "updated", service)
         db.commit()
+        if kind == "finding":
+            recalculate_risk_for_asset(db, asset_id)
         return 201, {"status": "accepted", "id": record_id, "version": version, "reason": None}
 
     # 4) stale / conflicting -> reject, keep the stored state
