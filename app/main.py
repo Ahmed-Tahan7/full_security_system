@@ -9,7 +9,8 @@ from .auth import identify, require_grc, require_service
 from .config import seed_on_startup
 from .database import Base, SessionLocal, engine, get_db
 from .ingest import ingest
-from .models import Finding, Incident, QuarantineItem, Risk
+from .models import Finding, Incident, QuarantineItem, Risk, Treatment
+from .treatments import propose_treatment, sign_off, close_treatment
 from .risk_engine import recalculate_risk_for_asset, check_bia
 from .schemas import ASSET_ID_PATTERN, AssetBody, AssetProfile, Tier
 from .schemas_events import FindingIn, IncidentIn, IngestResult
@@ -162,4 +163,41 @@ def run_bia_check(rto_minutes: float, wrt_minutes: float, data_loss_age_minutes:
         return check_bia(db, asset_id, rto_minutes, wrt_minutes, data_loss_age_minutes)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+@app.post("/api/v1/treatments")
+def create_treatment(risk_id: int, strategy: str, owner: str, justification: str,
+                      evidence_ref: str | None = None, cost: float | None = None,
+                      db: Session = Depends(get_db), _=Depends(require_grc)):
+    try:
+        t = propose_treatment(db, risk_id=risk_id, strategy=strategy, owner=owner,
+                               justification=justification, evidence_ref=evidence_ref, cost=cost)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"id": t.id, "status": t.status, "strategy": t.strategy}
+
+@app.post("/api/v1/treatments/{treatment_id}/signoff")
+def signoff_treatment(treatment_id: int, ciso_name: str,
+                       db: Session = Depends(get_db), _=Depends(require_grc)):
+    try:
+        t = sign_off(db, treatment_id, ciso_name)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"id": t.id, "status": t.status, "ciso_name": t.ciso_name}
+
+@app.post("/api/v1/treatments/{treatment_id}/close")
+def close_treatment_route(treatment_id: int, evidence_ref: str,
+                           db: Session = Depends(get_db), _=Depends(require_grc)):
+    try:
+        t = close_treatment(db, treatment_id, evidence_ref)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"id": t.id, "status": t.status}
+
+@app.get("/api/v1/treatments")
+def list_treatments(db: Session = Depends(get_db), _=Depends(require_grc)):
+    return [
+        {"id": t.id, "risk_id": t.risk_id, "strategy": t.strategy, "owner": t.owner,
+         "status": t.status, "ciso_name": t.ciso_name}
+        for t in db.query(Treatment).all()
+    ]
     
