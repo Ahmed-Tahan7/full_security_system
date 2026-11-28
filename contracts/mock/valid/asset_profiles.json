@@ -1,0 +1,121 @@
+[
+  {
+    "asset_id": "AST-001",
+    "ip_or_url": null,
+    "asset_type": "API (backend)",
+    "owner": "Red lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "Critical",
+    "mtd_minutes": 240,
+    "rpo_minutes": 15,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "Proxy logs",
+      "API logs",
+      "Container logs"
+    ],
+    "description": "OWASP crAPI (backend API stand-in)",
+    "version": 1
+  },
+  {
+    "asset_id": "AST-002",
+    "ip_or_url": null,
+    "asset_type": "Web application",
+    "owner": "Red lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "High",
+    "mtd_minutes": 240,
+    "rpo_minutes": 30,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "Proxy logs",
+      "App logs"
+    ],
+    "description": "OWASP Juice Shop (own database)",
+    "version": 1
+  },
+  {
+    "asset_id": "AST-003",
+    "ip_or_url": null,
+    "asset_type": "Database server",
+    "owner": "Blue lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "Critical",
+    "mtd_minutes": 240,
+    "rpo_minutes": 15,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "auditd",
+      "Auth logs",
+      "DB logs"
+    ],
+    "description": "Ubuntu + standalone PostgreSQL",
+    "version": 1
+  },
+  {
+    "asset_id": "AST-004",
+    "ip_or_url": null,
+    "asset_type": "AI / LLM chatbot",
+    "owner": "Red lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "Medium",
+    "mtd_minutes": 480,
+    "rpo_minutes": 60,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "Sanitized app logs"
+    ],
+    "description": "FastAPI + local Ollama support chatbot",
+    "version": 1
+  },
+  {
+    "asset_id": "AST-005",
+    "ip_or_url": null,
+    "asset_type": "Domain controller",
+    "owner": "Blue lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "Critical",
+    "mtd_minutes": 240,
+    "rpo_minutes": 60,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "Domain controller Security logs"
+    ],
+    "description": "Windows Server 2022 Evaluation + AD DS (capstone.test)",
+    "version": 1
+  },
+  {
+    "asset_id": "AST-006",
+    "ip_or_url": null,
+    "asset_type": "Endpoint (workstation)",
+    "owner": "Blue lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "Medium",
+    "mtd_minutes": 1440,
+    "rpo_minutes": 1440,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "Windows Security logs",
+      "Sysmon"
+    ],
+    "description": "Domain-joined Windows 11 Pro/Education client",
+    "version": 1
+  },
+  {
+    "asset_id": "AST-007",
+    "ip_or_url": null,
+    "asset_type": "Network firewall",
+    "owner": "Blue lead (provisions)",
+    "authorized_scope": null,
+    "criticality_tier": "High",
+    "mtd_minutes": 240,
+    "rpo_minutes": 60,
+    "applicable_standards": [],
+    "telemetry_sources": [
+      "Firewall syslog",
+      "Suricata sensor"
+    ],
+    "description": "Virtual perimeter firewall",
+    "version": 1
+  }
+]

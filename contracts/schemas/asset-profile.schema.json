@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "asset-profile.schema.json",
+  "title": "AssetProfile",
+  "description": "GET /api/v1/assets/profile (GRC owns the register).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "asset_id",
+    "asset_type",
+    "owner",
+    "criticality_tier",
+    "mtd_minutes",
+    "rpo_minutes"
+  ],
+  "properties": {
+    "asset_id": {
+      "type": "string",
+      "pattern": "^AST-\\d{3}$"
+    },
+    "ip_or_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "asset_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorized_scope": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "criticality_tier": {
+      "enum": [
+        "Critical",
+        "High",
+        "Medium",
+        "Low"
+      ]
+    },
+    "mtd_minutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rpo_minutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "applicable_standards": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "telemetry_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

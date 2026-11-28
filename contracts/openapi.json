@@ -1,0 +1,259 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Integrated Cybersecurity Capstone - Shared Contract",
+    "version": "1.0.0-draft",
+    "description": "Draft shared contract for CNC 418 (Red), CNC 411 (Blue), CNC 419 (GRC). Status codes for ingestion are PROPOSED and must be agreed by all three tracks (phase P0)."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "One token per course-team service account."
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/assets/profile": {
+      "get": {
+        "summary": "List asset profiles (Red, Blue, GRC)",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$"
+            }
+          },
+          {
+            "name": "criticality_tier",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "Critical",
+                "High",
+                "Medium",
+                "Low"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asset profiles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "./schemas/asset-profile.schema.json"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "asset_id not in register"
+          }
+        }
+      }
+    },
+    "/api/v1/assets/profile/{asset_id}": {
+      "get": {
+        "summary": "One asset profile",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/asset-profile.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "summary": "Create/update an asset (GRC only)",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./schemas/asset-update.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/asset-profile.schema.json"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only GRC may modify"
+          }
+        }
+      }
+    },
+    "/api/v1/findings": {
+      "post": {
+        "summary": "Submit a verified (or unverified) Red finding",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./schemas/finding.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical duplicate (same ID and version) - ignored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/ingest-result.schema.json"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Accepted and stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/ingest-result.schema.json"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Unknown asset_id - stored in quarantine, not used for scoring.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/ingest-result.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "409": {
+            "description": "Stale version: an equal or newer version already exists; state is not overwritten."
+          },
+          "422": {
+            "description": "Malformed payload (fails the JSON schema)."
+          }
+        }
+      }
+    },
+    "/api/v1/incidents": {
+      "post": {
+        "summary": "Submit a Blue incident record",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./schemas/incident.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical duplicate (same ID and version) - ignored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/ingest-result.schema.json"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Accepted and stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/ingest-result.schema.json"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Unknown asset_id - stored in quarantine, not used for scoring.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas/ingest-result.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "409": {
+            "description": "Stale version: an equal or newer version already exists; state is not overwritten."
+          },
+          "422": {
+            "description": "Malformed payload (fails the JSON schema)."
+          }
+        }
+      }
+    }
+  }
+}

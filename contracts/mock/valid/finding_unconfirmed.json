@@ -1,0 +1,13 @@
+{
+  "finding_id": "8a1d4c2e-7b3f-4a9c-8e5d-1f2a3b4c5d6e",
+  "exercise_run_id": "RUN-2026-001",
+  "target_asset": "AST-004",
+  "cwe_id": "CWE-77",
+  "stride_category": "Elevation of privilege",
+  "mitre_technique_id": "T1059",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+  "exploit_status": "unconfirmed",
+  "verified_poc": null,
+  "version": 1,
+  "timestamp": "2026-11-30T11:00:00Z"
+}
