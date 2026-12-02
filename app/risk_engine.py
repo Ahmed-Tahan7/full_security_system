@@ -1,57 +1,59 @@
 """
-Risk engine: turns findings + incidents + the asset register into risk-
-register entries and BIA pass/fail checks.
+Risk engine, fixed per FIX.txt items 1, 11, 12:
 
-Scoring rules (match the GRC proposal, Section 3.4):
-  - impact comes from the asset's criticality_tier:
-        critical=5, high=4, medium=3, low=2  (unset/unknown -> 1)
-  - likelihood starts at 1 and rises with evidence on that asset+category:
-        a "confirmed" finding -> likelihood 5
-        an "unconfirmed" finding -> likelihood 3
-        a "disproved" finding -> does not raise likelihood
-  - risk_score = likelihood * impact
-  - BIA checks (Section 3.3): RTO+WRT <= MTD, and data_loss_age <= RPO.
-    Inputs for RTO/WRT/data_loss_age are not in the shared contract yet,
-    so this takes them as explicit arguments -- wire them to wherever your
-    continuity-planning data ends up living.
-
-This module only computes and writes to the `risks` table; it does not
-expose an endpoint itself (see the main.py snippet for the GET /risks route).
+  1. Only a CONFIRMED finding raises likelihood above baseline 1.
+     ("unconfirmed" no longer counts as evidence -- it must not raise a
+     risk score, matching validation scenario V4: a verified chain
+     updates risk, an unverified claim does not.)
+  11. Every overwrite of a Risk row is logged to RiskHistory first, so
+      past scores are never silently lost.
+  12. risk_score (inherent) is recalculated from findings on every call;
+      residual_score starts equal to it and is ONLY ever lowered by
+      apply_treatment_closure(), which runs when a human closes a
+      Treatment with retest evidence -- never automatically from a
+      finding or incident alone.
 """
 
 from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from .models import Asset, Finding, Incident, Risk
+from .models import Asset, Finding, Risk, RiskHistory, Treatment
 
 _IMPACT_BY_TIER = {"critical": 5, "high": 4, "medium": 3, "low": 2}
 
-_LIKELIHOOD_BY_EXPLOIT_STATUS = {"confirmed": 5, "unconfirmed": 3, "disproved": 1}
+# Only "confirmed" is evidence of an exploitable weakness. "unconfirmed" and
+# "disproved" must NOT raise likelihood above the baseline (fix #1).
+_LIKELIHOOD_BY_EXPLOIT_STATUS = {"confirmed": 5}
+_BASELINE_LIKELIHOOD = 1
 
 
 def _impact_for_asset(asset: Asset) -> int:
     return _IMPACT_BY_TIER.get((asset.criticality_tier or "").lower(), 1)
 
 
+def _snapshot_history(db: Session, risk: Risk) -> None:
+    db.add(RiskHistory(
+        risk_id=risk.id,
+        likelihood=risk.likelihood,
+        impact=risk.impact,
+        risk_score=risk.risk_score,
+        residual_score=risk.residual_score,
+        source_finding_ids=risk.source_finding_ids,
+    ))
+
+
 def recalculate_risk_for_asset(db: Session, asset_id: str) -> list[Risk]:
-    """Recompute every risk-register row for one asset from its findings.
-    Call this after any finding/incident ingest touching that asset.
-    Returns the list of Risk rows written (one per stride_category seen).
-    """
+    """Recompute INHERENT risk (risk_score) for one asset from its
+    CONFIRMED findings only. residual_score is left untouched here --
+    it only changes via apply_treatment_closure (fix #12)."""
     asset = db.get(Asset, asset_id)
     if asset is None:
         return []
 
     impact = _impact_for_asset(asset)
+    findings = db.query(Finding).filter(Finding.target_asset == asset_id).all()
 
-    findings = (
-        db.query(Finding)
-        .filter(Finding.target_asset == asset_id)
-        .all()
-    )
-
-    # group by stride_category (findings without one fall under "unclassified")
     by_category: dict[str, list[Finding]] = {}
     for f in findings:
         category = (f.payload or {}).get("stride_category") or "unclassified"
@@ -59,14 +61,14 @@ def recalculate_risk_for_asset(db: Session, asset_id: str) -> list[Risk]:
 
     written: list[Risk] = []
     for category, group in by_category.items():
-        likelihood = 1
+        likelihood = _BASELINE_LIKELIHOOD
         source_ids: list[str] = []
         for f in group:
             status = f.status or (f.payload or {}).get("exploit_status")
-            score = _LIKELIHOOD_BY_EXPLOIT_STATUS.get(status, 1)
+            score = _LIKELIHOOD_BY_EXPLOIT_STATUS.get(status, _BASELINE_LIKELIHOOD)
             if score > likelihood:
                 likelihood = score
-            if status in ("confirmed", "unconfirmed"):
+            if status == "confirmed":
                 source_ids.append(f.finding_id)
 
         risk = (
@@ -74,20 +76,45 @@ def recalculate_risk_for_asset(db: Session, asset_id: str) -> list[Risk]:
             .filter(Risk.asset_id == asset_id, Risk.stride_category == category)
             .one_or_none()
         )
-        if risk is None:
-            risk = Risk(asset_id=asset_id, stride_category=category)
+        is_new = risk is None
+        if is_new:
+            risk = Risk(
+                asset_id=asset_id, stride_category=category,
+                likelihood=likelihood, impact=impact,
+                risk_score=likelihood * impact,
+                residual_score=likelihood * impact,
+                source_finding_ids=source_ids,
+            )
             db.add(risk)
+        else:
+            _snapshot_history(db, risk)  # fix #11: never overwrite silently
+            risk.likelihood = likelihood
+            risk.impact = impact
+            risk.risk_score = likelihood * impact
+            risk.source_finding_ids = source_ids
+            # residual_score intentionally NOT touched here (fix #12)
 
-        risk.likelihood = likelihood
-        risk.impact = impact
-        risk.risk_score = likelihood * impact
-        risk.source_finding_ids = source_ids
         written.append(risk)
 
     db.commit()
     for r in written:
         db.refresh(r)
     return written
+
+
+def apply_treatment_closure(db: Session, risk_id: int, reduction_fraction: float = 0.5) -> Risk:
+    """Called ONLY from treatments.close_treatment(), i.e. only after a
+    human has signed off AND supplied retest evidence. This is the one
+    and only path that lowers residual_score (fix #12)."""
+    risk = db.get(Risk, risk_id)
+    if risk is None:
+        raise ValueError(f"no risk with id {risk_id}")
+
+    _snapshot_history(db, risk)
+    risk.residual_score = max(1, round(risk.residual_score * (1 - reduction_fraction)))
+    db.commit()
+    db.refresh(risk)
+    return risk
 
 
 def check_bia(
@@ -97,13 +124,6 @@ def check_bia(
     wrt_minutes: float,
     data_loss_age_minutes: float,
 ) -> dict:
-    """Two independent checks (Section 3.3 of the proposal):
-        downtime:  RTO + WRT <= MTD
-        data loss: data_loss_age <= RPO
-    Returns a dict describing both results; also updates the matching
-    Risk rows for this asset if any exist (bia_*_pass fields), so the
-    dashboard can show BIA status next to risk score.
-    """
     asset = db.get(Asset, asset_id)
     if asset is None:
         raise ValueError(f"unknown asset_id '{asset_id}'")
@@ -119,14 +139,6 @@ def check_bia(
 
     return {
         "asset_id": asset_id,
-        "downtime_check": {
-            "rto_plus_wrt": rto_minutes + wrt_minutes,
-            "mtd_minutes": asset.mtd_minutes,
-            "pass": downtime_pass,
-        },
-        "dataloss_check": {
-            "data_loss_age_minutes": data_loss_age_minutes,
-            "rpo_minutes": asset.rpo_minutes,
-            "pass": dataloss_pass,
-        },
+        "downtime_check": {"rto_plus_wrt": rto_minutes + wrt_minutes, "mtd_minutes": asset.mtd_minutes, "pass": downtime_pass},
+        "dataloss_check": {"data_loss_age_minutes": data_loss_age_minutes, "rpo_minutes": asset.rpo_minutes, "pass": dataloss_pass},
     }

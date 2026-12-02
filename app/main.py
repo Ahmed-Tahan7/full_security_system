@@ -4,17 +4,22 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from datetime import datetime
+
 from . import registry
-from .auth import identify, require_grc, require_service
+from .auth import identify, require_ciso, require_grc, require_service
 from .config import seed_on_startup
 from .database import Base, SessionLocal, engine, get_db
 from .ingest import ingest
-from .models import Finding, Incident, QuarantineItem, Risk, Treatment
-from .treatments import propose_treatment, sign_off, close_treatment
-from .risk_engine import recalculate_risk_for_asset, check_bia
-from .schemas import ASSET_ID_PATTERN, AssetBody, AssetProfile, Tier
+from .models import Finding, Incident, QuarantineItem, Risk, Treatment, TreatmentLog
+from .risk_engine import check_bia, recalculate_risk_for_asset
+from .schemas import (
+    ASSET_ID_PATTERN, AssetBody, AssetProfile, BiaCheckRequest, Tier,
+    TreatmentClose, TreatmentCreate, TreatmentSignoff,
+)
 from .schemas_events import FindingIn, IncidentIn, IngestResult
 from .seed import seed_if_empty
+from .treatments import close_treatment, propose_treatment, sign_off
 
 
 @asynccontextmanager
@@ -140,64 +145,107 @@ def list_quarantine(_service: str = Depends(require_grc), db: Session = Depends(
         for r in rows
     ]
 
+
+# ------------------------------------------------------------------- risks
 @app.get("/api/v1/risks")
-def list_risks(db: Session = Depends(get_db), _=Depends(require_grc)):
-    rows = db.query(Risk).all()
+def list_risks(_service: str = Depends(require_grc), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Risk)).all()
     return [
-        {"asset_id": r.asset_id, "stride_category": r.stride_category,
+        {"id": r.id, "asset_id": r.asset_id, "stride_category": r.stride_category,
          "likelihood": r.likelihood, "impact": r.impact, "risk_score": r.risk_score,
-         "source_finding_ids": r.source_finding_ids,
+         "residual_score": r.residual_score, "source_finding_ids": r.source_finding_ids,
          "bia_downtime_pass": r.bia_downtime_pass, "bia_dataloss_pass": r.bia_dataloss_pass}
         for r in rows
     ]
 
+
 @app.post("/api/v1/risks/recalculate/{asset_id}")
-def recalc_risk(asset_id: str = AssetIdPath, db: Session = Depends(get_db), _=Depends(require_grc)):
+def recalc_risk(
+    asset_id: str = AssetIdPath,
+    _service: str = Depends(require_grc),
+    db: Session = Depends(get_db),
+):
     updated = recalculate_risk_for_asset(db, asset_id)
     return {"asset_id": asset_id, "risks_updated": len(updated)}
 
-@app.post("/api/v1/bia/{asset_id}")
-def run_bia_check(rto_minutes: float, wrt_minutes: float, data_loss_age_minutes: float,
-                   asset_id: str = AssetIdPath, db: Session = Depends(get_db), _=Depends(require_grc)):
-    try:
-        return check_bia(db, asset_id, rto_minutes, wrt_minutes, data_loss_age_minutes)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
 
-@app.post("/api/v1/treatments")
-def create_treatment(risk_id: int, strategy: str, owner: str, justification: str,
-                      evidence_ref: str | None = None, cost: float | None = None,
-                      db: Session = Depends(get_db), _=Depends(require_grc)):
+@app.post("/api/v1/bia/{asset_id}")
+def run_bia_check(
+    body: BiaCheckRequest,
+    asset_id: str = AssetIdPath,
+    _service: str = Depends(require_grc),
+    db: Session = Depends(get_db),
+):
     try:
-        t = propose_treatment(db, risk_id=risk_id, strategy=strategy, owner=owner,
-                               justification=justification, evidence_ref=evidence_ref, cost=cost)
+        return check_bia(db, asset_id, body.rto_minutes, body.wrt_minutes, body.data_loss_age_minutes)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
+
+
+# -------------------------------------------------------------- treatments
+@app.post("/api/v1/treatments", status_code=201)
+def create_treatment(
+    body: TreatmentCreate,
+    service: str = Depends(require_grc),
+    db: Session = Depends(get_db),
+):
+    due = datetime.fromisoformat(body.due_date) if body.due_date else None
+    try:
+        t = propose_treatment(
+            db, risk_id=body.risk_id, strategy=body.strategy, owner=body.owner,
+            justification=body.justification, actor=service, due_date=due,
+            evidence_ref=body.evidence_ref, cost=body.cost,
+        )
     except ValueError as exc:
         raise HTTPException(400, str(exc))
-    return {"id": t.id, "status": t.status, "strategy": t.strategy}
+    return {"id": t.id, "status": t.status, "strategy": t.strategy, "risk_id": t.risk_id}
+
 
 @app.post("/api/v1/treatments/{treatment_id}/signoff")
-def signoff_treatment(treatment_id: int, ciso_name: str,
-                       db: Session = Depends(get_db), _=Depends(require_grc)):
+def signoff_treatment(
+    treatment_id: int,
+    body: TreatmentSignoff,
+    _service: str = Depends(require_ciso),  # fix #4: separate CISO token required
+    db: Session = Depends(get_db),
+):
     try:
-        t = sign_off(db, treatment_id, ciso_name)
+        t = sign_off(db, treatment_id, ciso_name=body.ciso_name, rationale=body.rationale)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     return {"id": t.id, "status": t.status, "ciso_name": t.ciso_name}
 
+
 @app.post("/api/v1/treatments/{treatment_id}/close")
-def close_treatment_route(treatment_id: int, evidence_ref: str,
-                           db: Session = Depends(get_db), _=Depends(require_grc)):
+def close_treatment_route(
+    treatment_id: int,
+    body: TreatmentClose,
+    service: str = Depends(require_grc),
+    db: Session = Depends(get_db),
+):
     try:
-        t = close_treatment(db, treatment_id, evidence_ref)
+        t = close_treatment(db, treatment_id, reviewer=f"{service}:{body.reviewer}", evidence_ref=body.evidence_ref)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
-    return {"id": t.id, "status": t.status}
+    return {"id": t.id, "status": t.status, "closed_by": t.closed_by}
+
 
 @app.get("/api/v1/treatments")
-def list_treatments(db: Session = Depends(get_db), _=Depends(require_grc)):
+def list_treatments(_service: str = Depends(require_grc), db: Session = Depends(get_db)):
     return [
         {"id": t.id, "risk_id": t.risk_id, "strategy": t.strategy, "owner": t.owner,
-         "status": t.status, "ciso_name": t.ciso_name}
-        for t in db.query(Treatment).all()
+         "status": t.status, "ciso_name": t.ciso_name, "due_date": t.due_date, "closed_by": t.closed_by}
+        for t in db.scalars(select(Treatment)).all()
     ]
-    
+
+
+@app.get("/api/v1/treatments/{treatment_id}/log")
+def treatment_log(
+    treatment_id: int,
+    _service: str = Depends(require_grc),
+    db: Session = Depends(get_db),
+):
+    """fix #7: audit trail for a treatment's propose/sign_off/close actions."""
+    rows = db.scalars(
+        select(TreatmentLog).where(TreatmentLog.treatment_id == treatment_id).order_by(TreatmentLog.at)
+    ).all()
+    return [{"action": r.action, "actor": r.actor, "detail": r.detail, "at": r.at} for r in rows]

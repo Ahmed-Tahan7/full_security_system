@@ -63,7 +63,7 @@ def ingest(
         )
         _log(db, kind, record_id, version, "accepted", service)
         db.commit()
-        if kind == "finding":
+        if kind == "finding":  # inherent risk only; residual only moves via treatment closure
             recalculate_risk_for_asset(db, asset_id)
         return 201, {"status": "accepted", "id": record_id, "version": version, "reason": None}
 

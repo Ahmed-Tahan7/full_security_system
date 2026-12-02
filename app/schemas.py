@@ -28,3 +28,30 @@ class AssetProfile(AssetBody):
 
     asset_id: str = Field(pattern=ASSET_ID_PATTERN)
     version: int
+
+
+class TreatmentCreate(BaseModel):
+    """fix #9: free-text fields now travel in a JSON body, not a URL query string."""
+    risk_id: int
+    strategy: Literal["mitigate", "transfer", "avoid", "accept"]
+    owner: str = Field(min_length=1)
+    justification: str = Field(min_length=1)
+    due_date: str | None = None  # ISO 8601, parsed by the route
+    evidence_ref: str | None = None
+    cost: float | None = None
+
+
+class TreatmentSignoff(BaseModel):
+    ciso_name: str = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+
+
+class TreatmentClose(BaseModel):
+    reviewer: str = Field(min_length=1)
+    evidence_ref: str = Field(min_length=1)
+
+
+class BiaCheckRequest(BaseModel):
+    rto_minutes: float = Field(ge=0)
+    wrt_minutes: float = Field(ge=0)
+    data_loss_age_minutes: float = Field(ge=0)

@@ -34,6 +34,14 @@ def require_grc(service: str = Depends(identify)) -> str:
     return service
 
 
+def require_ciso(service: str = Depends(identify)) -> str:
+    """fix #4: sign-off requires a SEPARATE 'ciso' token -- a plain 'grc'
+    token can no longer approve a treatment on its own."""
+    if service != "ciso":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the CISO account can sign off treatments")
+    return service
+
+
 def require_service(*allowed: str):
     """Dependency factory: only the named service accounts may call the endpoint."""
 

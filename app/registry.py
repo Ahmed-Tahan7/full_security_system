@@ -5,10 +5,20 @@ from .models import Asset
 from .schemas import AssetBody
 
 
+_VALID_TIERS = {"critical", "high", "medium", "low"}
+
+
 def list_assets(db: Session, criticality_tier: str | None = None) -> list[Asset]:
+    """fix #18: tier filter is now case-insensitive (DB stores Title-case,
+    e.g. 'Critical'; this no longer silently returns nothing if a caller
+    passes 'critical' or 'CRITICAL')."""
     stmt = select(Asset).order_by(Asset.asset_id)
     if criticality_tier:
-        stmt = stmt.where(Asset.criticality_tier == criticality_tier)
+        normalized = criticality_tier.strip().lower()
+        if normalized not in _VALID_TIERS:
+            raise ValueError(f"criticality_tier must be one of {sorted(_VALID_TIERS)}")
+        stmt = select(Asset).order_by(Asset.asset_id)
+        return [a for a in db.scalars(stmt) if (a.criticality_tier or "").lower() == normalized]
     return list(db.scalars(stmt))
 
 

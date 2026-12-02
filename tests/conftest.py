@@ -2,7 +2,7 @@ import os
 
 # Must be set BEFORE the app is imported.
 os.environ["DATABASE_URL"] = "sqlite:///./test_grc.db"
-os.environ["SERVICE_TOKENS"] = "grc:grc-token,red:red-token,blue:blue-token"
+os.environ["SERVICE_TOKENS"] = "grc:grc-token,red:red-token,blue:blue-token,ciso:ciso-token"
 os.environ["SEED_ON_STARTUP"] = "1"
 
 if os.path.exists("test_grc.db"):
