@@ -2,7 +2,10 @@ import ipaddress
 from urllib.parse import urlparse
 
 ALLOWED_HOSTS = {"localhost", "127.0.0.1"}
-ALLOWED_SUBNETS = [ipaddress.ip_network("127.0.0.0/8")]  # ضيف الـ lab subnet لما تتحدد
+ALLOWED_SUBNETS = [
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("172.17.0.0/16"),  # Docker bridge network (lab subnet)
+]
 
 
 class OutOfScopeError(Exception):

@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 class CallbackListener:
     """Tiny local HTTP server that records which tokens it received."""
 
-    def __init__(self, host="127.0.0.1", port=0):
+    def __init__(self, host="0.0.0.0", port=0):
         self._hits = set()
         self._lock = threading.Lock()
         handler = self._make_handler()
@@ -41,4 +41,4 @@ class CallbackListener:
 
     @property
     def callback_url(self) -> str:
-        return f"http://127.0.0.1:{self.port}"
+        return f"http://172.17.0.1:{self.port}"
