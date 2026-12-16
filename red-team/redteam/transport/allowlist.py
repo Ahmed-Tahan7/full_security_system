@@ -18,6 +18,6 @@ def check_allowed(url: str) -> None:
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
-        raise OutOfScopeError(f"Host not allowed: {host}")
+        raise OutOfScopeError(f"Host not allowed: {host}") from None
     if not any(ip in net for net in ALLOWED_SUBNETS):
         raise OutOfScopeError(f"IP not allowed: {host}")
