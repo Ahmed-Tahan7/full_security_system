@@ -21,6 +21,7 @@ from .database import Base, SessionLocal, add_missing_columns, engine, get_db
 from .ingest import ingest
 from .mappings import router as mappings_router
 from .optimizer import router as optimizer_router
+from .policies import router as policies_router
 from .models import Finding, Incident, QuarantineItem, Risk, Treatment, TreatmentLog
 from .risk_engine import check_bia, recalculate_risk_for_asset
 from .regulations import router as regulations_router
@@ -55,6 +56,7 @@ app.include_router(threats_router)
 app.include_router(continuity_router)
 app.include_router(ai_models_router)
 app.include_router(sarif_router)
+app.include_router(policies_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 
