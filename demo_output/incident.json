@@ -3,8 +3,8 @@
   "target_asset": "AST-002",
   "mitre_technique_id": "T1190",
   "version": 1,
-  "timestamp": "2026-12-26T07:12:45Z",
-  "incident_id": "74b72709-7e35-4a97-8ccd-97afbfaefef2",
+  "timestamp": "2026-12-26T09:10:53Z",
+  "incident_id": "a73b36a9-7125-4502-b8ca-14882d60500d",
   "mttd_sec": 42,
   "mttc_sec": 300,
   "mttr_sec": 1800,
@@ -12,6 +12,6 @@
   "residual_status": "retest_pending",
   "incident_status": "contained",
   "related_finding_ids": [
-    "67f14953-8f8b-43c9-b6f8-9d1bcb2cae4d"
+    "0cd6ecf3-bde7-4d12-8240-271381d745a5"
   ]
 }
