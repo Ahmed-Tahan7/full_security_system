@@ -1,4 +1,4 @@
-"""M08-01 and M08-03: baseline summaries and a three-tier policy generator.
+"""M08-01 and M08-03: baseline summaries and a four-tier policy generator.
 
 References are short paraphrased pointers, not the text of the standards, and
 need checking against the official documents. Drafts come from fixed templates.
@@ -46,6 +46,16 @@ TOPICS = {
          "NIST SP 800-30": "risk assessment process"}),
 }
 
+# Fourth tier: advice, not mandatory
+GUIDELINES = {
+    "access-control": "Prefer role-based groups and a password manager.",
+    "secure-development": "Use the OWASP Top 10 as a review checklist.",
+    "incident-response": "Rehearse with a tabletop exercise.",
+    "backup-recovery": "Keep one copy offline or immutable.",
+    "data-protection": "Pseudonymize data where possible.",
+    "ai-governance": "Prefer local models for sensitive data.",
+}
+
 
 @router.get("/baselines")
 def baselines():
@@ -66,6 +76,7 @@ def policy(topic: str):
              "", f"## 2. Standard STD-{n} (implements POL-{n})", *[f"- {s}" for s in standard],
              "", f"## 3. Procedure SOP-{n} (implements STD-{n})",
              *[f"{i}. {s}" for i, s in enumerate(steps, 1)],
+             "", f"## 4. Guideline GDL-{n} (advice for SOP-{n})", GUIDELINES[topic],
              "", "## References (summaries, verify against the official text)",
              *[f"- {f}: {r}" for f, r in refs.items()]]
     return "\n".join(lines) + "\n"

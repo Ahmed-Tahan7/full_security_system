@@ -29,10 +29,12 @@ STRIDE_RULES = {
 
 
 class ScoreRequest(BaseModel):
-    method: Literal["iso27005", "nist80030", "octave_allegro"]
+    method: Literal["iso27005", "nist80030", "octave_allegro", "cramm", "mehari", "ebios"]
     likelihood: int = Level
     impact: int = Level
     # OCTAVE Allegro style: impact per area, weighted by how much the area matters
+    vulnerability: int = Field(default=3, ge=1, le=5)  # CRAMM
+    protection: int = Field(default=1, ge=1, le=5)  # MEHARI: 1 none, 5 strong
     areas: dict[str, int] = {}
     weights: dict[str, float] = {}
 
@@ -44,6 +46,15 @@ def score(r: ScoreRequest) -> dict:
     elif r.method == "nist80030":  # the less likely of the two factors pulls the level down
         value, top = round((r.likelihood + 2 * r.impact) / 3 * min(r.likelihood, r.impact), 2), 25
         how = "(likelihood + 2 x impact) / 3 x the smaller of the two"
+    elif r.method == "cramm":
+        value, top = round(r.impact * r.likelihood * r.vulnerability / 5, 2), 25
+        how = "asset value (impact) x threat (likelihood) x vulnerability / 5"
+    elif r.method == "mehari":
+        value, top = round(r.impact * r.likelihood * (6 - r.protection) / 5, 2), 25
+        how = "impact x likelihood, reduced by the strength of protection"
+    elif r.method == "ebios":
+        value, top = round(min(r.impact, 4) * min(r.likelihood, 4) * 25 / 16, 2), 25
+        how = "severity x likelihood on 1-4 scales, rescaled to 25"
     else:
         if not r.areas or set(r.areas) != set(r.weights) or not all(1 <= v <= 5 for v in r.areas.values()) \
                 or not all(w > 0 for w in r.weights.values()):

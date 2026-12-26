@@ -1052,6 +1052,100 @@
         }
       }
     },
+    "/api/v1/gaps": {
+      "get": {
+        "tags": [
+          "traceability"
+        ],
+        "summary": "Gaps",
+        "operationId": "gaps_api_v1_gaps_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/trace/{finding_id}": {
+      "get": {
+        "tags": [
+          "traceability"
+        ],
+        "summary": "Trace",
+        "operationId": "trace_api_v1_trace__finding_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspace": {
+      "get": {
+        "tags": [
+          "traceability"
+        ],
+        "summary": "Workspace",
+        "description": "One view per role, chosen by the token.",
+        "operationId": "workspace_api_v1_workspace_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1808,6 +1902,21 @@
             "minLength": 1,
             "title": "Purpose"
           },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Owner"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version",
+            "default": ""
+          },
           "hosting": {
             "type": "string",
             "enum": [
@@ -1856,6 +1965,8 @@
           "name",
           "team",
           "purpose",
+          "owner",
+          "model_version",
           "hosting",
           "processes_personal_data",
           "autonomy"
@@ -2769,7 +2880,10 @@
             "enum": [
               "iso27005",
               "nist80030",
-              "octave_allegro"
+              "octave_allegro",
+              "cramm",
+              "mehari",
+              "ebios"
             ],
             "title": "Method"
           },
@@ -2784,6 +2898,20 @@
             "maximum": 5.0,
             "minimum": 1.0,
             "title": "Impact"
+          },
+          "vulnerability": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Vulnerability",
+            "default": 3
+          },
+          "protection": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Protection",
+            "default": 1
           },
           "areas": {
             "additionalProperties": {

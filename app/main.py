@@ -32,6 +32,7 @@ from .schemas import (
 from .schemas_events import FindingIn, IncidentIn, IngestResult
 from .seed import seed_if_empty
 from .threats import router as threats_router
+from .traceability import router as traceability_router
 from .treatments import close_treatment, propose_treatment, sign_off
 
 
@@ -57,6 +58,7 @@ app.include_router(continuity_router)
 app.include_router(ai_models_router)
 app.include_router(sarif_router)
 app.include_router(policies_router)
+app.include_router(traceability_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 

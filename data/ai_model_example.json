@@ -7,5 +7,8 @@
   "data_minimization": "Only the two clause texts are sent",
   "autonomy": "suggest_only",
   "privilege_limits": "No tools and no write access; a named reviewer records the final label",
-  "prompt_injection_controls": "Output is limited to fixed labels; code checks clause IDs and quotes; invalid answers become insufficient evidence"
+  "prompt_injection_controls": "Output is limited to fixed labels; code checks clause IDs and quotes; invalid answers become insufficient evidence",
+  "owner": "Andrew Joseph",
+  "model_version": "qwen2.5:3b",
+  "prompt_version": "mapping-v1"
 }

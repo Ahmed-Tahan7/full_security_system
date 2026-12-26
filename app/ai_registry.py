@@ -24,6 +24,9 @@ class AIModelIn(BaseModel):
     name: str = Field(min_length=1)
     team: Literal["red", "blue", "grc"]
     purpose: str = Field(min_length=1)
+    owner: str = Field(min_length=1)
+    model_version: str = Field(min_length=1)
+    prompt_version: str = ""
     hosting: Literal["local", "external"]
     processes_personal_data: bool
     legal_basis: str = ""
