@@ -20,6 +20,7 @@ from .mappings import router as mappings_router
 from .optimizer import router as optimizer_router
 from .models import Finding, Incident, QuarantineItem, Risk, Treatment, TreatmentLog
 from .risk_engine import check_bia, recalculate_risk_for_asset
+from .regulations import router as regulations_router
 from .schemas import (
     ASSET_ID_PATTERN, AssetBody, AssetProfile, BiaCheckRequest, Tier,
     TreatmentClose, TreatmentCreate, TreatmentSignoff,
@@ -44,6 +45,7 @@ app.include_router(mappings_router)
 app.include_router(breach_router)
 app.include_router(optimizer_router)
 app.include_router(aar_router)
+app.include_router(regulations_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 
