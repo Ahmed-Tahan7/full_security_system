@@ -1,0 +1,16 @@
+{
+  "exercise_run_id": "RUN-2026-001",
+  "target_asset": "AST-002",
+  "mitre_technique_id": "T1190",
+  "version": 1,
+  "timestamp": "2026-12-26T07:12:45Z",
+  "finding_id": "67f14953-8f8b-43c9-b6f8-9d1bcb2cae4d",
+  "cwe_id": "CWE-89",
+  "stride_category": "Information disclosure",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+  "exploit_status": "confirmed",
+  "verified_poc": {
+    "type": "synthetic_demo",
+    "evidence_ref": "EV-DEMO-1"
+  }
+}

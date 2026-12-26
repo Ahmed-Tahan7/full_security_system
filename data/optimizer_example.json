@@ -1,0 +1,7 @@
+{"budget": 20000,
+ "risks": [{"name": "SQL injection on web app", "sle": 80000, "aro": 0.5},
+           {"name": "Ransomware on database", "sle": 150000, "aro": 0.2}],
+ "safeguards": [{"name": "WAF", "cost": 8000, "risk": "SQL injection on web app", "effectiveness": 0.6},
+                {"name": "Parameterized queries", "cost": 6000, "risk": "SQL injection on web app", "effectiveness": 0.9},
+                {"name": "Offline backups", "cost": 12000, "risk": "Ransomware on database", "effectiveness": 0.7},
+                {"name": "EDR", "cost": 9000, "risk": "Ransomware on database", "effectiveness": 0.5}]}

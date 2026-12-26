@@ -1,0 +1,12 @@
+{
+  "method": "exact",
+  "selected": [
+    "Parameterized queries",
+    "Offline backups"
+  ],
+  "total_cost": 18000.0,
+  "ale_before": 70000.0,
+  "ale_after": 13000.0,
+  "ale_reduction": 57000.0,
+  "note": "Recommendation only; CISO sign-off required. Figures are editable assumptions."
+}

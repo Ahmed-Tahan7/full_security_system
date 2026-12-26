@@ -1,0 +1,15 @@
+{
+  "note": "Synthetic clauses, not real law text.",
+  "source_clause_id": "GDPR-DEMO",
+  "target_clause_id": "LOCAL-DEMO",
+  "relationship": "conflict",
+  "rationale": "Potential conflict for legal review: GDPR-DEMO requires erasure while LOCAL-DEMO requires retention. No side is chosen.",
+  "cited_clause_ids": [
+    "GDPR-DEMO",
+    "LOCAL-DEMO"
+  ],
+  "quoted_excerpts": [
+    "The controller must erase personal data without undue delay.",
+    "Records must be retained for five years."
+  ]
+}

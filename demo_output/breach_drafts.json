@@ -1,0 +1,54 @@
+[
+  {
+    "id": 1,
+    "incident_id": "74b72709-7e35-4a97-8ccd-97afbfaefef2",
+    "asset_id": "AST-002",
+    "regime": "GDPR",
+    "aware_at": "2026-12-26T07:12:45+00:00",
+    "due_at": "2026-12-29T07:12:45+00:00",
+    "seconds_remaining": 259189,
+    "status": "running",
+    "alert": false,
+    "data_subjects_due_at": null,
+    "draft": {
+      "recipient": "Supervisory authority (GDPR Art 33)",
+      "incident_id": "74b72709-7e35-4a97-8ccd-97afbfaefef2",
+      "affected_asset": "AST-002 (Web application)",
+      "aware_at": "2026-12-26T07:12:45+00:00",
+      "nature_of_breach": "Confirmed incident, MITRE ATT&CK T1190",
+      "measures_taken": "block_ip",
+      "data_categories": "TO BE COMPLETED",
+      "approx_data_subjects_and_records": "TO BE COMPLETED",
+      "likely_consequences": "TO BE COMPLETED",
+      "contact_point": "TO BE COMPLETED",
+      "legal_review_note": "GDPR and PDPL may both apply: legal review required."
+    },
+    "signed_by": null
+  },
+  {
+    "id": 2,
+    "incident_id": "74b72709-7e35-4a97-8ccd-97afbfaefef2",
+    "asset_id": "AST-002",
+    "regime": "PDPL",
+    "aware_at": "2026-12-26T07:12:45+00:00",
+    "due_at": "2026-12-29T07:12:45+00:00",
+    "seconds_remaining": 259189,
+    "status": "running",
+    "alert": false,
+    "data_subjects_due_at": null,
+    "draft": {
+      "recipient": "Personal Data Protection Center (PDPL Art 7)",
+      "incident_id": "74b72709-7e35-4a97-8ccd-97afbfaefef2",
+      "affected_asset": "AST-002 (Web application)",
+      "aware_at": "2026-12-26T07:12:45+00:00",
+      "nature_of_breach": "Confirmed incident, MITRE ATT&CK T1190",
+      "measures_taken": "block_ip",
+      "data_categories": "TO BE COMPLETED",
+      "approx_data_subjects_and_records": "TO BE COMPLETED",
+      "likely_consequences": "TO BE COMPLETED",
+      "contact_point": "TO BE COMPLETED",
+      "legal_review_note": "GDPR and PDPL may both apply: legal review required."
+    },
+    "signed_by": null
+  }
+]

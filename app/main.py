@@ -11,11 +11,13 @@ from datetime import datetime
 from . import registry
 from .compliance import iso_control_status, remediation_items
 from .breach import router as breach_router, start_clocks
+from .aar import router as aar_router
 from .auth import identify, require_ciso, require_grc, require_service
 from .config import seed_on_startup
 from .database import Base, SessionLocal, engine, get_db
 from .ingest import ingest
 from .mappings import router as mappings_router
+from .optimizer import router as optimizer_router
 from .models import Finding, Incident, QuarantineItem, Risk, Treatment, TreatmentLog
 from .risk_engine import check_bia, recalculate_risk_for_asset
 from .schemas import (
@@ -40,6 +42,8 @@ app = FastAPI(title="GRC Platform API", version="1.1.0", lifespan=lifespan)
 
 app.include_router(mappings_router)
 app.include_router(breach_router)
+app.include_router(optimizer_router)
+app.include_router(aar_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 
