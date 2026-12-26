@@ -1,6 +1,7 @@
 [
   {
     "asset_id": "AST-001",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "API (backend)",
     "owner": "Red lead (provisions)",
@@ -19,6 +20,7 @@
   },
   {
     "asset_id": "AST-002",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "Web application",
     "owner": "Red lead (provisions)",
@@ -36,6 +38,7 @@
   },
   {
     "asset_id": "AST-003",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "Database server",
     "owner": "Blue lead (provisions)",
@@ -54,6 +57,7 @@
   },
   {
     "asset_id": "AST-004",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "AI / LLM chatbot",
     "owner": "Red lead (provisions)",
@@ -70,6 +74,7 @@
   },
   {
     "asset_id": "AST-005",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "Domain controller",
     "owner": "Blue lead (provisions)",
@@ -86,6 +91,7 @@
   },
   {
     "asset_id": "AST-006",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "Endpoint (workstation)",
     "owner": "Blue lead (provisions)",
@@ -103,6 +109,7 @@
   },
   {
     "asset_id": "AST-007",
+    "hostname": null,
     "ip_or_url": null,
     "asset_type": "Network firewall",
     "owner": "Blue lead (provisions)",

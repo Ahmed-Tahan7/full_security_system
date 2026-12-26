@@ -78,3 +78,12 @@ def test_grc_can_update_and_version_bumps(client):
 def test_invalid_tier_is_422(client):
     bad = {**BODY, "criticality_tier": "Super"}
     assert client.put(f"{URL}/AST-002", json=bad, headers=auth("grc")).status_code == 422
+
+
+def test_hostname_can_be_set_and_read(client):
+    body = client.get("/api/v1/assets/profile/AST-007", headers=auth("grc")).json()
+    assert "hostname" in body
+    update = {k: v for k, v in body.items() if k not in ("asset_id", "version")}
+    update["hostname"] = "fw01.lab.local"
+    assert client.put("/api/v1/assets/profile/AST-007", json=update, headers=auth("grc")).status_code == 200
+    assert client.get("/api/v1/assets/profile/AST-007", headers=auth("red")).json()["hostname"] == "fw01.lab.local"

@@ -14,7 +14,7 @@ from .breach import router as breach_router, start_clocks
 from .aar import router as aar_router
 from .auth import identify, require_ciso, require_grc, require_service
 from .config import seed_on_startup
-from .database import Base, SessionLocal, engine, get_db
+from .database import Base, SessionLocal, add_missing_columns, engine, get_db
 from .ingest import ingest
 from .mappings import router as mappings_router
 from .optimizer import router as optimizer_router
@@ -27,12 +27,14 @@ from .schemas import (
 )
 from .schemas_events import FindingIn, IncidentIn, IngestResult
 from .seed import seed_if_empty
+from .threats import router as threats_router
 from .treatments import close_treatment, propose_treatment, sign_off
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    add_missing_columns()
     if seed_on_startup():
         with SessionLocal() as db:
             seed_if_empty(db)
@@ -46,6 +48,7 @@ app.include_router(breach_router)
 app.include_router(optimizer_router)
 app.include_router(aar_router)
 app.include_router(regulations_router)
+app.include_router(threats_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 

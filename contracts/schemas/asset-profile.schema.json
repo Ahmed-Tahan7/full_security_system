@@ -18,6 +18,7 @@
       "type": "string",
       "pattern": "^AST-\\d{3}$"
     },
+    "hostname": {"type": ["string", "null"]},
     "ip_or_url": {
       "type": [
         "string",

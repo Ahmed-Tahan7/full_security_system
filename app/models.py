@@ -16,6 +16,7 @@ class Asset(Base):
     __tablename__ = "assets"
 
     asset_id: Mapped[str] = mapped_column(String(7), primary_key=True)  # AST-NNN
+    hostname: Mapped[str | None] = mapped_column(String(255), nullable=True)
     ip_or_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     asset_type: Mapped[str] = mapped_column(String(100))
     owner: Mapped[str] = mapped_column(String(100))

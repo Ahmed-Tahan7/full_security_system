@@ -1,0 +1,2516 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GRC Platform API",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/api/v1/mappings/run": {
+      "post": {
+        "tags": [
+          "mappings"
+        ],
+        "summary": "Run Mapping",
+        "operationId": "run_mapping_api_v1_mappings_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/mappings": {
+      "get": {
+        "tags": [
+          "mappings"
+        ],
+        "summary": "List Mappings",
+        "operationId": "list_mappings_api_v1_mappings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mappings/{mapping_id}/review": {
+      "post": {
+        "tags": [
+          "mappings"
+        ],
+        "summary": "Review Mapping",
+        "operationId": "review_mapping_api_v1_mappings__mapping_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mapping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Mapping Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/breaches": {
+      "get": {
+        "tags": [
+          "breaches"
+        ],
+        "summary": "List Breaches",
+        "operationId": "list_breaches_api_v1_breaches_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/breaches/{clock_id}/signoff": {
+      "post": {
+        "tags": [
+          "breaches"
+        ],
+        "summary": "Signoff",
+        "operationId": "signoff_api_v1_breaches__clock_id__signoff_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clock_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Clock Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Signoff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/breaches/{clock_id}/sent": {
+      "post": {
+        "tags": [
+          "breaches"
+        ],
+        "summary": "Mark Sent",
+        "operationId": "mark_sent_api_v1_breaches__clock_id__sent_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clock_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Clock Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optimizer": {
+      "post": {
+        "tags": [
+          "optimizer"
+        ],
+        "summary": "Optimize",
+        "operationId": "optimize_api_v1_optimizer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/aar/{incident_id}": {
+      "get": {
+        "tags": [
+          "aar"
+        ],
+        "summary": "Draft Aar",
+        "operationId": "draft_aar_api_v1_aar__incident_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/regulations/upload": {
+      "post": {
+        "tags": [
+          "regulations"
+        ],
+        "summary": "Upload",
+        "operationId": "upload_api_v1_regulations_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_v1_regulations_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/regulations/search": {
+      "get": {
+        "tags": [
+          "regulations"
+        ],
+        "summary": "Search",
+        "description": "Keyword search over every uploaded regulation, with page citations.",
+        "operationId": "search_api_v1_regulations_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/regulations/{framework}": {
+      "get": {
+        "tags": [
+          "regulations"
+        ],
+        "summary": "List Clauses",
+        "operationId": "list_clauses_api_v1_regulations__framework__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "framework",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Framework"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/regulations/{framework}/map/{number}": {
+      "post": {
+        "tags": [
+          "regulations"
+        ],
+        "summary": "Map Uploaded",
+        "description": "Map one uploaded clause to the closest clauses of another uploaded regulation.",
+        "operationId": "map_uploaded_api_v1_regulations__framework__map__number__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "framework",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Framework"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/threats/score": {
+      "post": {
+        "tags": [
+          "threats"
+        ],
+        "summary": "Post Score",
+        "operationId": "post_score_api_v1_threats_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/threats/spof": {
+      "post": {
+        "tags": [
+          "threats"
+        ],
+        "summary": "Post Spof",
+        "operationId": "post_spof_api_v1_threats_spof_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Graph"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/threats/stride/{asset_id}": {
+      "get": {
+        "tags": [
+          "threats"
+        ],
+        "summary": "Stride",
+        "operationId": "stride_api_v1_threats_stride__asset_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/profile": {
+      "get": {
+        "summary": "Get Asset Profiles",
+        "description": "Asset profiles for Red/Blue. Optional filters: asset_id, criticality_tier.",
+        "operationId": "get_asset_profiles_api_v1_assets_profile_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^AST-\\d{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "criticality_tier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Criticality Tier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetProfile"
+                  },
+                  "title": "Response Get Asset Profiles Api V1 Assets Profile Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/profile/{asset_id}": {
+      "get": {
+        "summary": "Get One Asset Profile",
+        "operationId": "get_one_asset_profile_api_v1_assets_profile__asset_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$",
+              "description": "Format AST-NNN",
+              "title": "Asset Id"
+            },
+            "description": "Format AST-NNN"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProfile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Asset Profile",
+        "description": "Create or update an asset (e.g. fill in ip_or_url). Bumps `version`.",
+        "operationId": "put_asset_profile_api_v1_assets_profile__asset_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$",
+              "description": "Format AST-NNN",
+              "title": "Asset Id"
+            },
+            "description": "Format AST-NNN"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProfile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/findings": {
+      "get": {
+        "summary": "List Findings",
+        "operationId": "list_findings_api_v1_findings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Post Finding",
+        "operationId": "post_finding_api_v1_findings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical duplicate - ignored"
+          },
+          "202": {
+            "description": "Unknown asset_id - quarantined"
+          },
+          "401": {
+            "description": "Missing/invalid token"
+          },
+          "403": {
+            "description": "This service account may not post here"
+          },
+          "409": {
+            "description": "Stale or conflicting version - stored state kept"
+          },
+          "422": {
+            "description": "Malformed payload"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "summary": "List Incidents",
+        "operationId": "list_incidents_api_v1_incidents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Post Incident",
+        "operationId": "post_incident_api_v1_incidents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical duplicate - ignored"
+          },
+          "202": {
+            "description": "Unknown asset_id - quarantined"
+          },
+          "401": {
+            "description": "Missing/invalid token"
+          },
+          "403": {
+            "description": "This service account may not post here"
+          },
+          "409": {
+            "description": "Stale or conflicting version - stored state kept"
+          },
+          "422": {
+            "description": "Malformed payload"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/quarantine": {
+      "get": {
+        "summary": "List Quarantine",
+        "description": "Events whose asset_id is not in the register (for the GRC dashboard).",
+        "operationId": "list_quarantine_api_v1_quarantine_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/risks": {
+      "get": {
+        "summary": "List Risks",
+        "operationId": "list_risks_api_v1_risks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/risks/recalculate/{asset_id}": {
+      "post": {
+        "summary": "Recalc Risk",
+        "operationId": "recalc_risk_api_v1_risks_recalculate__asset_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$",
+              "description": "Format AST-NNN",
+              "title": "Asset Id"
+            },
+            "description": "Format AST-NNN"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bia/{asset_id}": {
+      "post": {
+        "summary": "Run Bia Check",
+        "operationId": "run_bia_check_api_v1_bia__asset_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AST-\\d{3}$",
+              "description": "Format AST-NNN",
+              "title": "Asset Id"
+            },
+            "description": "Format AST-NNN"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiaCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/iso27001": {
+      "get": {
+        "summary": "Get Iso27001 Status",
+        "description": "Annex A controls linked to findings: potential_gap / under_review / no_open_findings.",
+        "operationId": "get_iso27001_status_api_v1_compliance_iso27001_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/remediation": {
+      "get": {
+        "summary": "Get Remediation",
+        "description": "Blue's work list: confirmed findings with priority, ISO controls and PoC.",
+        "operationId": "get_remediation_api_v1_remediation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/treatments": {
+      "get": {
+        "summary": "List Treatments",
+        "operationId": "list_treatments_api_v1_treatments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Treatment",
+        "operationId": "create_treatment_api_v1_treatments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreatmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/treatments/{treatment_id}/signoff": {
+      "post": {
+        "summary": "Signoff Treatment",
+        "operationId": "signoff_treatment_api_v1_treatments__treatment_id__signoff_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "treatment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Treatment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreatmentSignoff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/treatments/{treatment_id}/close": {
+      "post": {
+        "summary": "Close Treatment Route",
+        "operationId": "close_treatment_route_api_v1_treatments__treatment_id__close_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "treatment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Treatment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreatmentClose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/treatments/{treatment_id}/log": {
+      "get": {
+        "summary": "Treatment Log",
+        "description": "fix #7: audit trail for a treatment's propose/sign_off/close actions.",
+        "operationId": "treatment_log_api_v1_treatments__treatment_id__log_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "treatment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Treatment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AssetBody": {
+        "properties": {
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hostname"
+          },
+          "ip_or_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Or Url"
+          },
+          "asset_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Asset Type"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Owner"
+          },
+          "authorized_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorized Scope"
+          },
+          "criticality_tier": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality Tier"
+          },
+          "mtd_minutes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Mtd Minutes"
+          },
+          "rpo_minutes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rpo Minutes"
+          },
+          "applicable_standards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Applicable Standards",
+            "default": []
+          },
+          "telemetry_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Telemetry Sources",
+            "default": []
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_type",
+          "owner",
+          "criticality_tier",
+          "mtd_minutes",
+          "rpo_minutes"
+        ],
+        "title": "AssetBody",
+        "description": "Fields a client may set (PUT body)."
+      },
+      "AssetProfile": {
+        "properties": {
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hostname"
+          },
+          "ip_or_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Or Url"
+          },
+          "asset_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Asset Type"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Owner"
+          },
+          "authorized_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorized Scope"
+          },
+          "criticality_tier": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality Tier"
+          },
+          "mtd_minutes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Mtd Minutes"
+          },
+          "rpo_minutes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rpo Minutes"
+          },
+          "applicable_standards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Applicable Standards",
+            "default": []
+          },
+          "telemetry_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Telemetry Sources",
+            "default": []
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^AST-\\d{3}$",
+            "title": "Asset Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_type",
+          "owner",
+          "criticality_tier",
+          "mtd_minutes",
+          "rpo_minutes",
+          "asset_id",
+          "version"
+        ],
+        "title": "AssetProfile",
+        "description": "Response of GET /api/v1/assets/profile (shared contract fields + version)."
+      },
+      "BiaCheckRequest": {
+        "properties": {
+          "rto_minutes": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Rto Minutes"
+          },
+          "wrt_minutes": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Wrt Minutes"
+          },
+          "data_loss_age_minutes": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Data Loss Age Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rto_minutes",
+          "wrt_minutes",
+          "data_loss_age_minutes"
+        ],
+        "title": "BiaCheckRequest"
+      },
+      "Body_upload_api_v1_regulations_upload_post": {
+        "properties": {
+          "framework": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.]{1,30}$",
+            "title": "Framework"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "framework",
+          "file"
+        ],
+        "title": "Body_upload_api_v1_regulations_upload_post"
+      },
+      "ChainStep": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "web",
+              "business_logic",
+              "llm_ml",
+              "mobile_api"
+            ],
+            "title": "Domain"
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Action"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "step",
+          "domain",
+          "action",
+          "verified"
+        ],
+        "title": "ChainStep"
+      },
+      "FindingIn": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "title": "Finding Id"
+          },
+          "exercise_run_id": {
+            "type": "string",
+            "pattern": "^RUN-\\d{4}-\\d{3}$",
+            "title": "Exercise Run Id"
+          },
+          "target_asset": {
+            "type": "string",
+            "pattern": "^AST-\\d{3}$",
+            "title": "Target Asset"
+          },
+          "cwe_id": {
+            "type": "string",
+            "pattern": "^CWE-\\d+$",
+            "title": "Cwe Id"
+          },
+          "stride_category": {
+            "type": "string",
+            "enum": [
+              "Spoofing",
+              "Tampering",
+              "Repudiation",
+              "Information disclosure",
+              "Denial of service",
+              "Elevation of privilege"
+            ],
+            "title": "Stride Category"
+          },
+          "mitre_technique_id": {
+            "type": "string",
+            "pattern": "^T\\d{4}(\\.\\d{3})?$",
+            "title": "Mitre Technique Id"
+          },
+          "cvss_vector": {
+            "type": "string",
+            "pattern": "^CVSS:(3\\.[01]|4\\.0)/.+",
+            "title": "Cvss Vector"
+          },
+          "exploit_status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "unconfirmed",
+              "disproved"
+            ],
+            "title": "Exploit Status"
+          },
+          "verified_poc": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Poc"
+          },
+          "chain_steps": {
+            "items": {
+              "$ref": "#/components/schemas/ChainStep"
+            },
+            "type": "array",
+            "title": "Chain Steps"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "timestamp": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Timestamp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "finding_id",
+          "exercise_run_id",
+          "target_asset",
+          "cwe_id",
+          "stride_category",
+          "mitre_technique_id",
+          "cvss_vector",
+          "exploit_status",
+          "verified_poc",
+          "version",
+          "timestamp"
+        ],
+        "title": "FindingIn"
+      },
+      "Graph": {
+        "properties": {
+          "entry": {
+            "type": "string",
+            "title": "Entry"
+          },
+          "links": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Links"
+          },
+          "critical": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Critical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry",
+          "links",
+          "critical"
+        ],
+        "title": "Graph"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IncidentIn": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "title": "Incident Id"
+          },
+          "exercise_run_id": {
+            "type": "string",
+            "pattern": "^RUN-\\d{4}-\\d{3}$",
+            "title": "Exercise Run Id"
+          },
+          "target_asset": {
+            "type": "string",
+            "pattern": "^AST-\\d{3}$",
+            "title": "Target Asset"
+          },
+          "mitre_technique_id": {
+            "type": "string",
+            "pattern": "^T\\d{4}(\\.\\d{3})?$",
+            "title": "Mitre Technique Id"
+          },
+          "mttd_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mttd Sec"
+          },
+          "mttc_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mttc Sec"
+          },
+          "mttr_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mttr Sec"
+          },
+          "containment_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Containment Action"
+          },
+          "residual_status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "mitigated",
+              "retest_pending",
+              "closed"
+            ],
+            "title": "Residual Status"
+          },
+          "incident_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "suspected",
+                  "confirmed",
+                  "contained",
+                  "recovered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Status"
+          },
+          "data_loss_age_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Loss Age Sec"
+          },
+          "recovery_evidence_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Evidence Ref"
+          },
+          "related_finding_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "type": "array",
+            "title": "Related Finding Ids",
+            "default": []
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "timestamp": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Timestamp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "incident_id",
+          "exercise_run_id",
+          "target_asset",
+          "mitre_technique_id",
+          "mttd_sec",
+          "mttc_sec",
+          "mttr_sec",
+          "containment_action",
+          "residual_status",
+          "version",
+          "timestamp"
+        ],
+        "title": "IncidentIn"
+      },
+      "IngestResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "duplicate_ignored",
+              "quarantined"
+            ],
+            "title": "Status"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "id"
+        ],
+        "title": "IngestResult"
+      },
+      "LossRisk": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sle": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sle"
+          },
+          "aro": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Aro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sle",
+          "aro"
+        ],
+        "title": "LossRisk"
+      },
+      "MappingReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "\\S",
+            "title": "Reviewer"
+          },
+          "rationale": {
+            "type": "string",
+            "pattern": "\\S",
+            "title": "Rationale"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "equivalent",
+                  "overlapping",
+                  "partially_overlapping",
+                  "framework_specific",
+                  "conflict",
+                  "gap",
+                  "insufficient_evidence"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reviewer",
+          "rationale"
+        ],
+        "title": "MappingReview"
+      },
+      "MappingRun": {
+        "properties": {
+          "source_framework": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.]{1,30}$",
+            "title": "Source Framework"
+          },
+          "source_text": {
+            "type": "string",
+            "maxLength": 20000,
+            "pattern": "\\S",
+            "title": "Source Text"
+          },
+          "target_framework": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.]{1,30}$",
+            "title": "Target Framework"
+          },
+          "target_text": {
+            "type": "string",
+            "maxLength": 20000,
+            "pattern": "\\S",
+            "title": "Target Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_framework",
+          "source_text",
+          "target_framework",
+          "target_text"
+        ],
+        "title": "MappingRun"
+      },
+      "Request": {
+        "properties": {
+          "budget": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Budget"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/LossRisk"
+            },
+            "type": "array",
+            "title": "Risks"
+          },
+          "safeguards": {
+            "items": {
+              "$ref": "#/components/schemas/Safeguard"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Safeguards"
+          },
+          "exclude": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget",
+          "risks",
+          "safeguards"
+        ],
+        "title": "Request"
+      },
+      "Safeguard": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cost": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Cost"
+          },
+          "risk": {
+            "type": "string",
+            "title": "Risk"
+          },
+          "effectiveness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Effectiveness"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "cost",
+          "risk",
+          "effectiveness"
+        ],
+        "title": "Safeguard"
+      },
+      "ScoreRequest": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "iso27005",
+              "nist80030",
+              "octave_allegro"
+            ],
+            "title": "Method"
+          },
+          "likelihood": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Likelihood"
+          },
+          "impact": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Impact"
+          },
+          "areas": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Areas",
+            "default": {}
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Weights",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "likelihood",
+          "impact"
+        ],
+        "title": "ScoreRequest"
+      },
+      "Signoff": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "draft": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Draft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reviewer",
+          "draft"
+        ],
+        "title": "Signoff"
+      },
+      "TreatmentClose": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Evidence Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reviewer",
+          "evidence_ref"
+        ],
+        "title": "TreatmentClose"
+      },
+      "TreatmentCreate": {
+        "properties": {
+          "risk_id": {
+            "type": "integer",
+            "title": "Risk Id"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "mitigate",
+              "transfer",
+              "avoid",
+              "accept"
+            ],
+            "title": "Strategy"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Owner"
+          },
+          "justification": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Justification"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "risk_id",
+          "strategy",
+          "owner",
+          "justification"
+        ],
+        "title": "TreatmentCreate",
+        "description": "fix #9: free-text fields now travel in a JSON body, not a URL query string."
+      },
+      "TreatmentSignoff": {
+        "properties": {
+          "ciso_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Ciso Name"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ciso_name",
+          "rationale"
+        ],
+        "title": "TreatmentSignoff"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

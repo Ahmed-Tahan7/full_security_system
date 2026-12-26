@@ -9,6 +9,7 @@ Tier = Literal["Critical", "High", "Medium", "Low"]
 class AssetBody(BaseModel):
     """Fields a client may set (PUT body)."""
 
+    hostname: str | None = None
     ip_or_url: str | None = None
     asset_type: str = Field(min_length=1)
     owner: str = Field(min_length=1)

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Integrated Cybersecurity Capstone - Shared Contract",
-    "version": "1.0.0-draft",
+    "version": "1.1.0-draft",
     "description": "Draft shared contract for CNC 418 (Red), CNC 411 (Blue), CNC 419 (GRC). Status codes for ingestion are PROPOSED and must be agreed by all three tracks (phase P0)."
   },
   "servers": [

@@ -13,6 +13,7 @@
     "rpo_minutes"
   ],
   "properties": {
+    "hostname": {"type": ["string", "null"]},
     "ip_or_url": {
       "type": [
         "string",

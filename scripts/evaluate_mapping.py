@@ -66,7 +66,10 @@ def main(split="dev"):
               if (r.get("label_a") or "").strip() and (r.get("label_b") or "").strip()]
     if double:
         print(f"Cohen's kappa ({len(double)} pairs): {kappa(double):.2f}")
-    results = [(r["lang"].strip().lower(), (r["final_label"].strip().lower(), predict(r))) for r in rows]
+    results = []
+    for i, r in enumerate(rows, 1):
+        results.append((r["lang"].strip().lower(), (r["final_label"].strip().lower(), predict(r))))
+        print(f"{i}/{len(rows)}", end="\r", flush=True)
     report("all", [pair for _, pair in results])
     for lang in sorted({lang for lang, _ in results}):
         report(lang, [pair for code, pair in results if code == lang])
