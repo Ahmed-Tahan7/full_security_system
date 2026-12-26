@@ -153,3 +153,24 @@ class TreatmentLog(Base):
     actor: Mapped[str] = mapped_column(String(100))
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Mapping(Base):
+    """One suggested cross-framework mapping. Nothing is approved without a human."""
+    __tablename__ = "mappings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_clause_id: Mapped[str] = mapped_column(String(100), index=True)
+    target_clause_id: Mapped[str] = mapped_column(String(100))
+    source_text: Mapped[str] = mapped_column(Text)
+    target_text: Mapped[str] = mapped_column(Text)
+    relationship_suggested: Mapped[str] = mapped_column(String(30))
+    relationship_final: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    rationale: Mapped[str] = mapped_column(Text)
+    quoted_excerpts: Mapped[list] = mapped_column(JSON, default=list)
+    comparer: Mapped[str] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(20), default="pending_review")
+    reviewer: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    review_rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
