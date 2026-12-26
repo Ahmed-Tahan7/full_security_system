@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 
 from . import registry
+from .compliance import iso_control_status, remediation_items
 from .auth import identify, require_ciso, require_grc, require_service
 from .config import seed_on_startup
 from .database import Base, SessionLocal, engine, get_db
@@ -180,6 +181,19 @@ def run_bia_check(
         return check_bia(db, asset_id, body.rto_minutes, body.wrt_minutes, body.data_loss_age_minutes)
     except ValueError as exc:
         raise HTTPException(404, str(exc))
+
+
+# ------------------------------------------------- ISO 27001 + remediation
+@app.get("/api/v1/compliance/iso27001")
+def get_iso27001_status(_service: str = Depends(require_grc), db: Session = Depends(get_db)):
+    """Annex A controls linked to findings: potential_gap / under_review / no_open_findings."""
+    return iso_control_status(db)
+
+
+@app.get("/api/v1/remediation")
+def get_remediation(_service: str = Depends(require_service("blue", "grc")), db: Session = Depends(get_db)):
+    """Blue's work list: confirmed findings with priority, ISO controls and PoC."""
+    return remediation_items(db)
 
 
 # -------------------------------------------------------------- treatments

@@ -10,32 +10,28 @@ from .conftest import auth
 
 
 def _post_finding(client, asset_id="AST-002", status="confirmed", finding_id=None, version=1):
-    import uuid
-    body = {
-        "finding_id": finding_id or str(uuid.uuid4()),
-        "exercise_run_id": "RUN-2026-001",
-        "target_asset": asset_id,
-        "cwe_id": "CWE-89",
-        "stride_category": "Tampering",
-        "exploit_status": status,
-        "verified_poc": "boolean-blind SQLi confirmed" if status == "confirmed" else None,
-        "version": version,
-        "timestamp": "2026-11-28T12:00:00Z",
-    }
-    return client.post("/api/v1/findings", json=body, headers=auth("red"))
+    """Build the payload from the schema-valid helper so it passes validation (was 422)."""
+    from .test_events import finding
+    over = dict(target_asset=asset_id, exploit_status=status, version=version)
+    if finding_id:
+        over["finding_id"] = finding_id
+    if status != "confirmed":
+        over["verified_poc"] = None
+    return client.post("/api/v1/findings", json=finding(**over), headers=auth("red"))
 
 
 def test_unconfirmed_finding_does_not_raise_risk(client):
     """fix #1 / V4: an unconfirmed finding must not raise likelihood."""
-    r = _post_finding(client, status="unconfirmed")
+    r = _post_finding(client, asset_id="AST-007", status="unconfirmed")
     assert r.status_code == 201
 
-    recalc = client.post("/api/v1/risks/recalculate/AST-002", headers=auth("grc"))
+    recalc = client.post("/api/v1/risks/recalculate/AST-007", headers=auth("grc"))
     assert recalc.status_code == 200
 
     risks = client.get("/api/v1/risks", headers=auth("grc")).json()
-    row = next(r for r in risks if r["asset_id"] == "AST-002")
-    assert row["likelihood"] == 1, "unconfirmed finding must not raise likelihood above baseline"
+    rows = [r for r in risks if r["asset_id"] == "AST-007"]
+    # no risk is opened from an unverified finding; if one exists it must stay at baseline
+    assert all(r["likelihood"] == 1 for r in rows), "unconfirmed finding must not raise likelihood"
 
 
 def test_confirmed_finding_raises_risk(client):

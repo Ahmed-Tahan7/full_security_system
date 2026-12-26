@@ -27,7 +27,10 @@ and this file still needs to be pasted into the repo):
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import urllib.request
 from dataclasses import dataclass, field
 
 # --- heading patterns -------------------------------------------------
@@ -136,6 +139,11 @@ class MappingResult:
     cited_clause_ids: list[str] = field(default_factory=list)
     quoted_excerpts: list[str] = field(default_factory=list)  # fix #23
 
+    @property
+    def needs_human_review(self) -> bool:
+        """V1/V2/V3: gaps, uncertainty and conflicts are never auto-decided."""
+        return self.relationship in {"conflict", "gap", "insufficient_evidence"}
+
 
 def llm_compare_stub(source: Clause, candidate: Clause) -> MappingResult:
     """STUB (fix #26 still open): replace with a real LLM call. Uses the
@@ -152,39 +160,136 @@ def llm_compare_stub(source: Clause, candidate: Clause) -> MappingResult:
     )
 
 
+# --- real LLM (Ollama, local) ----------------------------------------
+# Choose with env MAPPING_LLM=ollama (default: stub). Other env vars:
+# OLLAMA_URL (http://localhost:11434), OLLAMA_MODEL (qwen2.5:7b), OLLAMA_TIMEOUT (180).
+_SYSTEM = (
+    "You compare two regulatory clauses. Answer ONLY with JSON: "
+    '{"relationship": one of equivalent|overlapping|partially_overlapping|framework_specific|conflict|insufficient_evidence, '
+    '"rationale": short text, "quoted_excerpts": list of exact quotes copied word for word from the two clauses}. '
+    "Compare actor, obligation, object, scope, conditions and deadlines. "
+    "If unsure, use insufficient_evidence. Never invent quotes. Do not give legal advice."
+)
+
+
+def _ollama_chat(user_prompt: str) -> str:
+    body = {
+        "model": os.getenv("OLLAMA_MODEL", "qwen2.5:7b"),
+        "stream": False, "format": "json", "options": {"temperature": 0},
+        "messages": [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user_prompt}],
+    }
+    req = urllib.request.Request(
+        os.getenv("OLLAMA_URL", "http://localhost:11434") + "/api/chat",
+        json.dumps(body).encode(), {"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=int(os.getenv("OLLAMA_TIMEOUT", "180"))) as r:
+        return json.loads(r.read())["message"]["content"]
+
+
+def llm_compare_ollama(source: Clause, candidate: Clause) -> MappingResult:
+    """Asks the local model to compare two clauses. Never raises: any failure
+    (Ollama off, bad JSON) becomes insufficient_evidence for a human. Cited ids
+    are set here, not trusted from the model; validate_citations still checks
+    the model's quotes and label afterwards."""
+    cited = [source.clause_id, candidate.clause_id]
+    try:
+        prompt = (f"CLAUSE A ({source.clause_id}):\n{source.text[:1500]}\n\n"
+                  f"CLAUSE B ({candidate.clause_id}):\n{candidate.text[:1500]}")
+        data = json.loads(_ollama_chat(prompt))
+        excerpts = [q for q in data.get("quoted_excerpts", []) if isinstance(q, str)]
+        return MappingResult(
+            source_clause_id=source.clause_id, target_clause_id=candidate.clause_id,
+            relationship=str(data.get("relationship", "")).strip().lower(),
+            rationale=str(data.get("rationale", "")), cited_clause_ids=cited, quoted_excerpts=excerpts,
+        )
+    except Exception as exc:  # noqa: BLE001 - deliberately broad: fail safe to human review
+        return MappingResult(
+            source.clause_id, candidate.clause_id, "insufficient_evidence",
+            f"LLM unavailable or invalid reply ({type(exc).__name__}); needs human review.", cited,
+        )
+
+
+def _comparer():
+    return llm_compare_ollama if os.getenv("MAPPING_LLM", "stub").lower() == "ollama" else llm_compare_stub
+
+
+_ASSERTIVE = {"equivalent", "overlapping", "partially_overlapping", "conflict"}
+
+
 def validate_citations(result: MappingResult, corpus: list[Clause]) -> MappingResult:
-    """fix #23: checks BOTH that cited clause_ids exist in the corpus AND
-    that any quoted_excerpts the rationale relies on actually appear
-    verbatim inside the text of the cited clauses. Either failure demotes
-    the result to insufficient_evidence."""
+    """Anti-hallucination gate. A result is demoted to insufficient_evidence if:
+    its label is invalid; it cites a clause id not in the corpus; a quoted
+    excerpt is not verbatim in the cited clauses; or it asserts a relationship
+    (equivalent/overlap/conflict) with no quoted evidence at all (V2: unsupported
+    equivalence is never auto-approved)."""
     corpus_by_id = {c.clause_id: c for c in corpus}
 
-    unknown_ids = [cid for cid in result.cited_clause_ids if cid not in corpus_by_id]
-    if unknown_ids:
+    def reject(msg: str) -> MappingResult:
         result.relationship = "insufficient_evidence"
-        result.rationale = f"Rejected: cited unknown clause id(s) {unknown_ids}"
+        result.rationale = msg
         return result
 
-    cited_text = " ".join(corpus_by_id[cid].text for cid in result.cited_clause_ids)
-    unsupported = [q for q in result.quoted_excerpts if q not in cited_text]
-    if unsupported:
-        result.relationship = "insufficient_evidence"
-        result.rationale = f"Rejected: quoted excerpt(s) not found verbatim in cited clauses: {unsupported}"
-
     if result.relationship not in RELATIONSHIPS:
-        result.relationship = "insufficient_evidence"
-        result.rationale = f"Rejected: '{result.relationship}' is not a valid relationship label"
-
+        return reject(f"Rejected: '{result.relationship}' is not a valid relationship label")
+    unknown_ids = [cid for cid in result.cited_clause_ids if cid not in corpus_by_id]
+    if unknown_ids:
+        return reject(f"Rejected: cited unknown clause id(s) {unknown_ids}")
+    cited_text = " ".join(corpus_by_id[cid].text for cid in result.cited_clause_ids)
+    # same words in the same order; only line breaks/spacing may differ
+    flat = " ".join(cited_text.split())
+    unsupported = [q for q in result.quoted_excerpts if not q.strip() or " ".join(q.split()) not in flat]
+    if unsupported:
+        return reject(f"Rejected: quoted excerpt(s) not found verbatim in cited clauses: {unsupported}")
+    if result.relationship in _ASSERTIVE and not result.quoted_excerpts:
+        return reject("Rejected: relationship asserted without any quoted evidence")
     return result
 
 
+# V3: rule-based potential-conflict flag (no legal verdict, no side chosen).
+_ERASURE = {"erasure", "erase", "erased", "delete", "deleted", "deletion", "forgotten", "حذف", "محو", "الحذف", "المحو"}
+_RETENTION = {"retain", "retained", "retention", "preserve", "preserved", "keep", "احتفاظ", "الاحتفاظ", "حفظ", "الحفظ"}
+
+
+def _sentence_with(text: str, vocab: set[str], exclude: set[str] = frozenset()) -> str | None:
+    for piece in re.split(r"(?<=[.!?\u061f])\s+|\n+", text):
+        kw = _keywords(piece)
+        if kw & vocab and not (kw & exclude):
+            return piece.strip()
+    return None
+
+
+def flag_potential_conflict(a: Clause, b: Clause) -> MappingResult | None:
+    """Flags an erasure obligation in one framework against a retention
+    obligation in another. The result always needs a human: it states the
+    tension and quotes both clauses, and picks no winner."""
+    if a.framework == b.framework:
+        return None
+    for era, ret in ((a, b), (b, a)):
+        e_sent, r_sent = _sentence_with(era.text, _ERASURE), _sentence_with(ret.text, _RETENTION, exclude=_ERASURE)
+        if e_sent and r_sent:
+            return MappingResult(
+                source_clause_id=a.clause_id,
+                target_clause_id=b.clause_id,
+                relationship="conflict",
+                rationale=(f"Potential conflict for legal review: {era.clause_id} requires erasure "
+                           f"while {ret.clause_id} requires retention. No side is chosen."),
+                cited_clause_ids=[era.clause_id, ret.clause_id],
+                quoted_excerpts=[e_sent, r_sent],
+            )
+    return None
+
+
 def map_clause(corpus: list[Clause], source: Clause, top_k: int = 5) -> list[MappingResult]:
-    candidates = candidate_matches(corpus, source, top_k=top_k)
-    if not candidates:
+    results: list[MappingResult] = []
+    flagged: set[str] = set()
+    for other in corpus:
+        flag = flag_potential_conflict(source, other)
+        if flag:
+            results.append(validate_citations(flag, corpus))
+            flagged.add(other.clause_id)
+    candidates = [c for c in candidate_matches(corpus, source, top_k=top_k) if c.clause_id not in flagged]
+    if not candidates and not results:
         return [MappingResult(source.clause_id, "", "gap", "No candidate clause found in any other framework.")]
-    results = []
     for cand in candidates:
-        r = llm_compare_stub(source, cand)
-        r = validate_citations(r, corpus)
-        results.append(r)
+        results.append(validate_citations(_comparer()(source, cand), corpus))
     return results
