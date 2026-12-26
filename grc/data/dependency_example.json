@@ -1,0 +1,4 @@
+{"entry": "internet",
+ "links": [["internet", "AST-007"], ["AST-007", "AST-002"], ["AST-007", "AST-001"],
+           ["AST-002", "AST-003"], ["AST-001", "AST-003"]],
+ "critical": ["AST-001", "AST-003"]}
