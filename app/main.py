@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
+from pathlib import Path as FilePath
 
+from fastapi.responses import FileResponse
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,6 +10,7 @@ from datetime import datetime
 
 from . import registry
 from .compliance import iso_control_status, remediation_items
+from .breach import router as breach_router, start_clocks
 from .auth import identify, require_ciso, require_grc, require_service
 from .config import seed_on_startup
 from .database import Base, SessionLocal, engine, get_db
@@ -36,6 +39,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="GRC Platform API", version="1.1.0", lifespan=lifespan)
 
 app.include_router(mappings_router)
+app.include_router(breach_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 
@@ -47,6 +51,12 @@ INGEST_RESPONSES = {
     409: {"description": "Stale or conflicting version - stored state kept"},
     422: {"description": "Malformed payload"},
 }
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard():
+    """Read-only page; the data calls it makes still need the GRC token."""
+    return FileResponse(FilePath(__file__).with_name("dashboard.html"))
 
 
 @app.get("/health")
@@ -128,6 +138,8 @@ def post_incident(
         db, kind="incident", model=Incident, id_field="incident_id",
         status_field="residual_status", body=body, service=service,
     )
+    if code == 201:
+        start_clocks(db, body.model_dump(mode="json"))
     response.status_code = code
     return result
 
