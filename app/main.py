@@ -12,8 +12,11 @@ from . import registry
 from .compliance import iso_control_status, remediation_items
 from .breach import router as breach_router, start_clocks
 from .aar import router as aar_router
+from .ai_registry import router as ai_models_router
+from .sarif import router as sarif_router
 from .auth import identify, require_ciso, require_grc, require_service
 from .config import seed_on_startup
+from .continuity import router as continuity_router
 from .database import Base, SessionLocal, add_missing_columns, engine, get_db
 from .ingest import ingest
 from .mappings import router as mappings_router
@@ -49,6 +52,9 @@ app.include_router(optimizer_router)
 app.include_router(aar_router)
 app.include_router(regulations_router)
 app.include_router(threats_router)
+app.include_router(continuity_router)
+app.include_router(ai_models_router)
+app.include_router(sarif_router)
 
 AssetIdPath = Path(pattern=ASSET_ID_PATTERN, description="Format AST-NNN")
 

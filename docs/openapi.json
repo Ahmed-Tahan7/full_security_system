@@ -703,6 +703,284 @@
         }
       }
     },
+    "/api/v1/continuity/site/{asset_id}": {
+      "post": {
+        "tags": [
+          "continuity"
+        ],
+        "summary": "Post Site",
+        "operationId": "post_site_api_v1_continuity_site__asset_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/continuity/sla": {
+      "post": {
+        "tags": [
+          "continuity"
+        ],
+        "summary": "Post Sla",
+        "operationId": "post_sla_api_v1_continuity_sla_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sla"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai-models/{model_id}": {
+      "put": {
+        "tags": [
+          "ai governance"
+        ],
+        "summary": "Register",
+        "description": "Red and Blue register their own models; GRC may register any. A change needs a new review.",
+        "operationId": "register_api_v1_ai_models__model_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIModelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-models": {
+      "get": {
+        "tags": [
+          "ai governance"
+        ],
+        "summary": "List Models",
+        "operationId": "list_models_api_v1_ai_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai-models/{model_id}/review": {
+      "post": {
+        "tags": [
+          "ai governance"
+        ],
+        "summary": "Review",
+        "operationId": "review_api_v1_ai_models__model_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/findings/sarif": {
+      "post": {
+        "tags": [
+          "findings"
+        ],
+        "summary": "Post Sarif",
+        "operationId": "post_sarif_api_v1_findings_sarif_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SarifLog"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1438,6 +1716,81 @@
   },
   "components": {
     "schemas": {
+      "AIModelIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "red",
+              "blue",
+              "grc"
+            ],
+            "title": "Team"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Purpose"
+          },
+          "hosting": {
+            "type": "string",
+            "enum": [
+              "local",
+              "external"
+            ],
+            "title": "Hosting"
+          },
+          "processes_personal_data": {
+            "type": "boolean",
+            "title": "Processes Personal Data"
+          },
+          "legal_basis": {
+            "type": "string",
+            "title": "Legal Basis",
+            "default": ""
+          },
+          "data_minimization": {
+            "type": "string",
+            "title": "Data Minimization",
+            "default": ""
+          },
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "suggest_only",
+              "acts_with_approval",
+              "acts_alone"
+            ],
+            "title": "Autonomy"
+          },
+          "privilege_limits": {
+            "type": "string",
+            "title": "Privilege Limits",
+            "default": ""
+          },
+          "prompt_injection_controls": {
+            "type": "string",
+            "title": "Prompt Injection Controls",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "team",
+          "purpose",
+          "hosting",
+          "processes_personal_data",
+          "autonomy"
+        ],
+        "title": "AIModelIn"
+      },
       "AssetBody": {
         "properties": {
           "hostname": {
@@ -2256,6 +2609,35 @@
         ],
         "title": "Request"
       },
+      "Review": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reviewer",
+          "decision",
+          "rationale"
+        ],
+        "title": "Review"
+      },
       "Safeguard": {
         "properties": {
           "name": {
@@ -2286,6 +2668,28 @@
           "effectiveness"
         ],
         "title": "Safeguard"
+      },
+      "SarifLog": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "runs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "runs"
+        ],
+        "title": "SarifLog"
       },
       "ScoreRequest": {
         "properties": {
@@ -2354,6 +2758,94 @@
           "draft"
         ],
         "title": "Signoff"
+      },
+      "Site": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recovery_minutes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Recovery Minutes"
+          },
+          "yearly_cost": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Yearly Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "recovery_minutes",
+          "yearly_cost"
+        ],
+        "title": "Site"
+      },
+      "SiteRequest": {
+        "properties": {
+          "budget": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Budget"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/Site"
+            },
+            "type": "array",
+            "title": "Sites",
+            "default": [
+              {
+                "name": "Cold",
+                "recovery_minutes": 4320,
+                "yearly_cost": 10000.0
+              },
+              {
+                "name": "Shared",
+                "recovery_minutes": 1440,
+                "yearly_cost": 18000.0
+              },
+              {
+                "name": "Warm",
+                "recovery_minutes": 480,
+                "yearly_cost": 40000.0
+              },
+              {
+                "name": "Hot",
+                "recovery_minutes": 60,
+                "yearly_cost": 90000.0
+              },
+              {
+                "name": "Mirrored",
+                "recovery_minutes": 5,
+                "yearly_cost": 180000.0
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget"
+        ],
+        "title": "SiteRequest"
+      },
+      "Sla": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Sla"
       },
       "TreatmentClose": {
         "properties": {

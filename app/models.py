@@ -175,3 +175,16 @@ class Mapping(Base):
     review_rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AIModel(Base):
+    """M08-04: AI model governance register."""
+
+    __tablename__ = "ai_models"
+
+    model_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    details: Mapped[dict] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20))
+    reviewer: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    rationale: Mapped[str | None] = mapped_column(Text, nullable=True)

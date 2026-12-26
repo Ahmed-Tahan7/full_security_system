@@ -5,3 +5,5 @@ psycopg[binary]>=3.1
 pydantic>=2.6
 pytest>=8.0
 httpx>=0.27
+pypdf
+python-multipart
