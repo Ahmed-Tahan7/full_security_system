@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 from .models import Incident
+from .web import web_attacks
 
 
 def make_id(prefix, *parts):
@@ -35,12 +36,14 @@ def find_bursts(events, minutes, is_attack):
 def build(technique, name, severity, events, reasons, facts, links, host="", src_ip="",
           users=(), compromised=(), detector="rule"):
     events = sorted(events, key=lambda e: e.time)
+    labels = Counter(e.detail["run_id"] for e in events if e.detail.get("run_id"))
     return Incident(
         incident_id=make_id("INC", technique, host, src_ip, events[0].event_id),
         technique=technique, name=name, severity=severity, detector=detector,
         host=host or events[0].host, src_ip=src_ip, start=events[0].time, end=events[-1].time,
         users=sorted(set(users)), compromised_users=sorted(set(compromised)), facts=facts, reasons=reasons,
-        event_ids=[e.event_id for e in events], links=links, synthetic=any(e.synthetic for e in events))
+        event_ids=[e.event_id for e in events], links=links, synthetic=any(e.synthetic for e in events),
+        exercise_run_id=labels.most_common(1)[0][0] if labels else "")
 
 
 def is_person(user):
@@ -210,16 +213,19 @@ def dns_tunneling(events, cfg):
 
 
 def join_cases(incidents, minutes=120):
-    """Steps that share an address or a stolen account belong to one attack story."""
+    """Steps that share an address or a stolen account belong to one attack story.
+    Two exercises never share a case, because one approval counts for a whole case."""
     cases = []
     for incident in sorted(incidents, key=lambda i: (i.start, i.incident_id)):
         links = set(incident.links)
-        match = next((c for c in cases if c["links"] & links
+        run = incident.exercise_run_id
+        match = next((c for c in cases if c["links"] & links and (not run or c["run"] in ("", run))
                       and incident.start - c["end"] <= timedelta(minutes=minutes)), None)
         if match is None:
-            match = {"id": make_id("CASE", incident.incident_id), "links": set(), "end": incident.end}
+            match = {"id": make_id("CASE", incident.incident_id), "links": set(), "end": incident.end, "run": run}
             cases.append(match)
         match["links"] |= links
+        match["run"] = match["run"] or run
         match["end"] = max(match["end"], incident.end)
         incident.case_id = match["id"]
     return incidents
@@ -229,4 +235,4 @@ def detect(events, cfg):
     guesses = password_guessing(events, cfg)
     return join_cases(password_spray(events, cfg) + guesses + kerberoasting(events, cfg)
                       + after_linux_compromise(events, cfg, guesses)
-                      + arp_poisoning(events, cfg) + dns_tunneling(events, cfg))
+                      + arp_poisoning(events, cfg) + dns_tunneling(events, cfg) + web_attacks(events, cfg))

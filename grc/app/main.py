@@ -281,7 +281,9 @@ def close_treatment_route(
 def list_treatments(_service: str = Depends(require_grc), db: Session = Depends(get_db)):
     return [
         {"id": t.id, "risk_id": t.risk_id, "strategy": t.strategy, "owner": t.owner,
-         "status": t.status, "ciso_name": t.ciso_name, "due_date": t.due_date, "closed_by": t.closed_by}
+         "status": t.status, "ciso_name": t.ciso_name, "due_date": t.due_date, "closed_by": t.closed_by,
+         "justification": t.justification, "cost": t.cost, "ciso_rationale": t.ciso_rationale,
+         "evidence_ref": t.evidence_ref}
         for t in db.scalars(select(Treatment)).all()
     ]
 

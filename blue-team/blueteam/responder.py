@@ -14,7 +14,9 @@ def propose(incident, cfg):
     wanted = []
     if technique in ("T1110.003", "T1110.001", "T1557.002", "T1071.004") and incident.src_ip:
         wanted.append(("block_ip", incident.src_ip))
-    if technique in ("T1110.003", "T1558.003"):
+    elif incident.facts.get("weaknesses") and incident.src_ip and incident.severity != "medium":
+        wanted.append(("block_ip", incident.src_ip))           # a web attack
+    if technique in ("T1110.003", "T1558.003") and incident.host != cfg["web"]["host"]:   # web accounts are not in AD
         wanted += [("disable_account", user) for user in stolen]
     if technique in ("T1548.003", "T1053.003") and incident.severity == "critical":
         wanted.append(("isolate_host", incident.host))

@@ -44,6 +44,7 @@ flowchart LR
 | `blueteam/collector.py` | Reads alerts from a file or from Wazuh |
 | `blueteam/normalizer.py` | Windows, Linux, Suricata, FortiGate and OPNsense logs become one `Event` format |
 | `blueteam/detector.py` | Detection rules, and joining steps into one attack case |
+| `blueteam/web.py` | Rules for web attacks on Juice Shop, from the log of the web sensor (`web-sensor/` in the full project) |
 | `blueteam/anomaly.py` | Model that flags activity unlike the normal baseline |
 | `blueteam/explainer.py` | Explanation from evidence, and the checked LLM summary |
 | `blueteam/responder.py` | Which action fits, and which needs approval |
@@ -53,6 +54,7 @@ flowchart LR
 | `blueteam/store.py` | Incidents, approvals and audit trail in SQLite |
 | `blueteam/integration.py` | GRC and Red team data |
 | `blueteam/evaluate.py` | Confusion matrix, precision, recall, F1, accuracy |
+| `blueteam/api.py` | HTTP API for the central console (`console/` in the full project), port 8502, needs the blue token |
 | `dashboard.py` | Analyst page |
 | `mock_grc.py` | Stand-in for the GRC API |
 | `lab/` | Scripts that build the lab, run the attacks and make normal activity |
@@ -70,6 +72,21 @@ flowchart LR
 | T1557.002 | ARP poisoning | Block address, if the attacker is identified |
 | T1071.004 | DNS tunneling | Block address |
 | ANOMALY | Unusual activity | None, an analyst reviews it |
+
+Web attacks on Juice Shop. The response to high and critical ones is to block the address (simulated in Docker):
+
+| MITRE ID | Attack | Severity |
+|---|---|---|
+| T1190 | SQL injection, NoSQL injection | High, critical if a login worked |
+| T1059, T1059.007 | Code injection, cross-site scripting | Critical, high |
+| T1083 | Path traversal | High |
+| T1090 | Server-side request forgery | High |
+| T1548 | Forged login token | Critical |
+| T1068 | Sign-up as administrator, user list read without admin role | Critical, high |
+| T1078 | Baskets of other customers read, order read without login | High, medium |
+| T1565, T1499 | Price manipulation, repeated checkout | High |
+| T1189 | Request from another site, cross-site request forgery | Medium |
+| T1204 | Open redirect | Medium |
 
 ## Run it
 
@@ -91,6 +108,14 @@ python -m streamlit run dashboard.py
 ```
 
 Synthetic data only proves that the code runs. Its scores are not results. Before using lab data, delete `data/out` so that nothing synthetic remains.
+
+## Watch web traffic
+
+```powershell
+python -m blueteam web --log path\to\access.jsonl
+```
+
+In the full project this runs by itself in the `blue` container. It reads new lines every 5 seconds. With `GRC_URL` set, it sends each incident to GRC and names the Red findings it matches: same run, same asset, same weakness (CWE). It sends an incident again only when something changed.
 
 ## Run it with Docker
 
@@ -139,7 +164,10 @@ To repeat the demo: press Undo for each finished action, stop live detection, ru
 | `GRC_URL` | Address of the GRC API. Empty uses `data/mock/assets_profile.json` |
 | `GRC_TOKEN` | The `blue` token of the GRC project. Never write it in a file that is committed |
 | `EXERCISE_RUN_ID` | For a live exercise: the run ID for reports that match no run in `runs_file` |
+| `WEB_LOG` | Log file of the web sensor. Empty turns web detection off |
 | `LLM_URL` | Address of Ollama |
+| `LLM_MODEL` | Model to use, instead of `llm.model` in `config.yaml` |
+| `LLM_AUTO_GPU` | Any value lets Ollama decide about the graphics card, instead of `llm.num_gpu` |
 | `SIMULATE_ALL` | Any value turns every action into a simulation |
 
 Passwords for the lab actions are typed when needed and never saved.
@@ -153,6 +181,7 @@ Passwords for the lab actions are typed when needed and never saved.
 | `GET /api/v1/assets/profile` | Asset profiles: `asset_id`, `ip_or_url`, `criticality_tier`, `mtd_minutes`, `rpo_minutes`, `applicable_standards` |
 | `POST /api/v1/incidents` | Receives one incident report, in the format of the shared contract. The header `X-Exercise-Run-ID` must match `exercise_run_id` |
 | `GET /api/v1/incidents` | Everything received so far |
+| `GET /api/v1/remediation` | Red's confirmed findings, used to link incidents. The mock has none |
 
 One real report from the lab, as GRC receives it:
 
@@ -210,6 +239,11 @@ The attack scripts refuse every target except the two lab machines. The lab pass
 - FortiGate and OPNsense logs are normalized, but only tested with made-up alerts.
 - The LLM check catches invented numbers and wrong attack names, not wrong meaning. In a test it wrote that credentials were stolen when only a ticket was requested. The plain explanation is the reliable one.
 - Password spraying slower than the rule limit is only caught by the model, which also raises more false alarms.
+
+- Web attacks are only found if they reach the server. Cross-site scripting that stays in the browser and weak settings of the server are not visible in the log.
+- The web rules were written against the attacks of our own Red agent. Differently written attacks can get past them.
+- In Docker all visitors have the same address, so the block action for web attacks is only useful as a simulation.
+- The log of the web sensor is never shortened. For a long exercise, clear the volume `web-logs`.
 
 ## Lab notes
 

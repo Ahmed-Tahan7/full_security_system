@@ -28,6 +28,7 @@ class IncidentReport(BaseModel):
     containment_action: Optional[str]
     residual_status: Literal["open", "mitigated", "retest_pending", "closed"]
     incident_status: Optional[Literal["suspected", "confirmed", "contained", "recovered"]] = None
+    related_finding_ids: list[str] = []
     version: int = Field(ge=1)
     timestamp: str
 
@@ -35,6 +36,12 @@ class IncidentReport(BaseModel):
 @app.get("/api/v1/assets/profile")
 def assets_profile():
     return {"assets": ASSETS}
+
+
+@app.get("/api/v1/remediation")
+def remediation():
+    """The real GRC lists the confirmed Red findings here. This mock has none."""
+    return []
 
 
 @app.post("/api/v1/incidents", status_code=201)

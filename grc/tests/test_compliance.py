@@ -23,6 +23,7 @@ def test_idor_maps_to_access_control_and_reaches_blue(client):
     assert item["priority"] == "P1"  # confirmed (5) x Critical asset (5) = 25
     assert item["iso_controls"] == ["A.5.15", "A.8.3"]
     assert item["verified_poc"] is not None
+    assert item["exercise_run_id"] == f["exercise_run_id"]  # Blue links its incidents by it
 
 
 def test_retest_disproved_closes_the_loop(client):

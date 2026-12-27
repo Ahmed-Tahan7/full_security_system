@@ -7,7 +7,7 @@ import streamlit as st
 
 from blueteam.active_directory import ResponseError
 from blueteam.explainer import llm_summary, plain_explanation
-from blueteam.integration import grc_report, load_assets, load_runs, seconds_between, send_all
+from blueteam.integration import grc_report, is_sample, load_assets, load_runs, seconds_between, send_all
 from blueteam.models import ROOT, load_config
 from blueteam.opnsense import blocked
 from blueteam.responder import NEEDS_APPROVAL, NEEDS_PASSWORD, is_live
@@ -212,7 +212,8 @@ def show_exchange(incidents):
     save.download_button("Download JSON", json.dumps(reports, indent=2), "grc_reports.json", "application/json")
     if send.button("Send to GRC", disabled=not cfg["integration"]["grc_url"],
                    help="Needs integration.grc_url in config.yaml, or the GRC_URL variable."):
-        st.code("\n".join(send_all(reports, store, cfg)), language=None)
+        real = [r for i, r in zip(incidents, reports) if not is_sample(i, r)]
+        st.code("\n".join(send_all(real, store, cfg)) or "Only synthetic sample data, nothing was sent.", language=None)
     with st.expander("Newest report as JSON"):
         st.json(reports[-1])
 

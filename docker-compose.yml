@@ -1,13 +1,13 @@
-# Full purple-team stack: GRC (hub) + Red lab + Blue dashboard on one network.
+# Full purple-team stack: GRC (hub) + Red lab + web sensor + Blue on one network.
 #
 #   cp .env.example .env            # set the four service tokens
 #   docker compose up -d --build    # GRC :8000, Juice Shop :3000, Blue :8501
-#   docker compose --profile llm up -d ollama   # + local model for Red's LLM check
-#   python scripts/integration_smoke.py         # cross-team flow + correlation check
+#   docker compose --profile llm up -d          # + local AI model, see README.md
+#   python scripts/integration_smoke.py         # real attack, detection and link
 #
 # GRC is the only integration point: Red posts findings (red token), Blue posts
-# incidents (blue token), both tagged with the same EXERCISE_RUN_ID so a finding
-# and an incident line up in GRC's register. The Red *agent* is a host CLI
+# incidents (blue token). Blue sees Red's requests through web-sensor and names the
+# matching finding in its incident. The Red *agent* is a host CLI
 # (see red-team/README.md) that talks to GRC at 127.0.0.1:8000. Everything binds
 # to 127.0.0.1 only.
 services:
@@ -17,6 +17,9 @@ services:
       DATABASE_URL: sqlite:////data/grc.db
       SERVICE_TOKENS: "grc:${GRC_TOKEN_GRC:?set tokens in .env},red:${GRC_TOKEN_RED:?},blue:${GRC_TOKEN_BLUE:?},ciso:${GRC_TOKEN_CISO:?}"
       SEED_ON_STARTUP: "1"
+      MAPPING_LLM: ${MAPPING_LLM:-stub}   # ollama: the local model compares clauses
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
     volumes: ["grc-data:/data"]
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
@@ -24,8 +27,16 @@ services:
       interval: 5s
       retries: 12
 
-  juice-shop:                        # Red's web target (AST-002)
+  juice-shop:                        # Red's web target (AST-002), only reachable through the sensor
     image: bkimminich/juice-shop:v17.1.1
+
+  web-sensor:                        # passes requests on to Juice Shop and logs them for Blue
+    image: nginx:1.28-alpine
+    depends_on: [juice-shop]
+    volumes:
+      - ./web-sensor/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./web-sensor/sensor.js:/etc/nginx/sensor.js:ro
+      - web-logs:/var/log/web
     ports: ["127.0.0.1:3000:3000"]
 
   blue:                              # Blue detection + dashboard, posting incidents to the real GRC
@@ -35,13 +46,16 @@ services:
     environment:
       GRC_URL: http://grc:8000       # the real GRC, not Blue's bundled mock
       GRC_TOKEN: ${GRC_TOKEN_BLUE:?}
-      EXERCISE_RUN_ID: ${EXERCISE_RUN_ID:-}   # match Red's --run-id to correlate
+      EXERCISE_RUN_ID: ${EXERCISE_RUN_ID:-}   # only for incidents whose requests carry no run id
+      WEB_LOG: /logs/access.jsonl    # written by web-sensor
       SIMULATE_ALL: "1"              # lab machines aren't here, so responses are simulated
-      LLM_URL: http://host.docker.internal:11434
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    ports: ["127.0.0.1:8501:8501"]
+      LLM_URL: http://ollama:11434
+      LLM_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      LLM_AUTO_GPU: "1"              # Ollama decides, instead of num_gpu in config.yaml
+    ports: ["127.0.0.1:8501:8501", "127.0.0.1:8502:8502"]   # dashboard, API for the console
+    volumes: ["web-logs:/logs:ro", "blue-data:/app/data/out"]
 
-  ollama:                            # local model for Red's LLM check (optional)
+  ollama:                            # local model for all three parts (optional, see README.md)
     image: ollama/ollama:0.5.7
     profiles: ["llm"]
     ports: ["127.0.0.1:11434:11434"]
@@ -49,4 +63,7 @@ services:
 
 volumes:
   grc-data:
+  blue-data:
+  web-logs:
   ollama-models:
+    name: red-team_ollama-models     # shared with red-team/docker-compose.yml: one download is enough

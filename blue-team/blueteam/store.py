@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS actions (
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, time TEXT NOT NULL, actor TEXT NOT NULL, what TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sent (incident_id TEXT PRIMARY KEY, body TEXT NOT NULL, version INTEGER, time TEXT);
+CREATE TABLE IF NOT EXISTS delivered (incident_id TEXT PRIMARY KEY, version INTEGER);
 """
 
 
@@ -161,6 +162,18 @@ class Store:
         version = max(int(datetime.now(timezone.utc).timestamp()), old["version"] + 1 if old else 0)
         self.run("INSERT OR REPLACE INTO sent VALUES (?, ?, ?, ?)", (body["incident_id"], text, version, time))
         return {**body, "version": version, "timestamp": time}
+
+    def sent_links(self, incident_id):
+        """The findings this incident was linked to in the last report."""
+        rows = self.rows("SELECT body FROM sent WHERE incident_id=?", (incident_id,))
+        return set(json.loads(rows[0]["body"]).get("related_finding_ids", [])) if rows else set()
+
+    def is_delivered(self, body):
+        return bool(self.rows("SELECT 1 FROM delivered WHERE incident_id=? AND version=?",
+                              (body["incident_id"], body["version"])))
+
+    def mark_delivered(self, body):
+        self.run("INSERT OR REPLACE INTO delivered VALUES (?, ?)", (body["incident_id"], body["version"]))
 
     def incidents(self):
         result = []

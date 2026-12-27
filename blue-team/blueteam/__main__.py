@@ -1,6 +1,7 @@
 """Command line. Run "python -m blueteam --help" to see the commands."""
 import argparse
 import json
+import sqlite3
 import time
 from datetime import datetime, timezone
 
@@ -10,10 +11,11 @@ from .anomaly import detect_anomalies, save_baseline
 from .collector import WazuhReader, read_file, write_file
 from .detector import detect, join_cases
 from .evaluate import evaluate, save_results, sensitivity
-from .integration import grc_report, load_assets, load_runs, send_all
+from .integration import grc_report, is_sample, load_assets, load_runs, send_all
 from .models import ROOT, load_config
 from .normalizer import normalize_all
 from .store import Store
+from .web import WebLog
 
 
 def analyse(events, cfg):
@@ -35,6 +37,35 @@ def process(alerts, cfg, store, live):
     return events, incidents
 
 
+class WebWatcher:
+    """Finds web attacks in the log of the web sensor and reports them to GRC by itself."""
+
+    def __init__(self, path, cfg, store):
+        self.log, self.cfg, self.store = WebLog(path), cfg, store
+        self.started, self.events = datetime.now(timezone.utc), []
+
+    def step(self):
+        new, skipped = normalize_all(self.log.read())
+        if new:
+            self.events = sorted(self.events + new, key=lambda e: (e.time, e.event_id))
+            assets, _ = load_assets(self.cfg)
+            for incident in detect(self.events, self.cfg):
+                # Requests from before the start have no real detection time and cause no real action.
+                self.store.save(incident, assets.get(incident.host.lower(), {}), self.cfg,
+                                live=incident.start >= self.started)
+        # Also without new requests: Red often reports a finding after the attack was detected.
+        return self.report() if self.cfg["integration"]["grc_url"] else []
+
+    def report(self):
+        reports = []
+        for incident in self.store.incidents():
+            if incident["host"] == self.cfg["web"]["host"]:
+                report = grc_report(incident, self.store.actions(incident["incident_id"]))
+                if not is_sample(incident, report):
+                    reports.append(report)
+        return send_all(reports, self.store, self.cfg, only_new=True)
+
+
 def load(path):
     alerts, broken = read_file(path)
     if broken:
@@ -49,6 +80,9 @@ def main():
     replay.add_argument("file")
     live = commands.add_parser("live", help="watch Wazuh and analyse new alerts")
     live.add_argument("--every", type=int, default=15, help="seconds between checks")
+    web = commands.add_parser("web", help="watch the log of the web sensor and report to GRC")
+    web.add_argument("--log", help="log file, instead of web.log_file or WEB_LOG")
+    web.add_argument("--every", type=int, default=5, help="seconds between checks")
     export = commands.add_parser("export", help="save Wazuh alerts to a file")
     export.add_argument("since", help="for example 2026-12-26T18:00:00Z")
     export.add_argument("until")
@@ -78,6 +112,22 @@ def main():
                     store.end_old_blocks(cfg)
                 except requests.RequestException as error:
                     print(f"Wazuh did not answer ({type(error).__name__}), trying again.")
+                time.sleep(args.every)
+        except KeyboardInterrupt:
+            print("Stopped.")
+    elif args.command == "web":
+        path = args.log or cfg["web"]["log_file"]
+        if not path:
+            raise SystemExit("Give the log file with --log, or set WEB_LOG.")
+        watcher = WebWatcher(path, cfg, Store(ROOT / cfg["paths"]["database"]))
+        print(f"Watching {path}. Press Ctrl+C to stop.", flush=True)
+        try:
+            while True:
+                try:
+                    for line in watcher.step():
+                        print(line, flush=True)
+                except (requests.RequestException, sqlite3.OperationalError, OSError) as error:
+                    print(f"{type(error).__name__}: {error}. Trying again.", flush=True)
                 time.sleep(args.every)
         except KeyboardInterrupt:
             print("Stopped.")

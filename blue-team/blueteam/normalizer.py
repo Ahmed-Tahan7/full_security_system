@@ -8,6 +8,7 @@ import re
 from datetime import datetime, timezone
 
 from .models import Event
+from .web import from_web
 
 CRON_PATHS = ("/etc/crontab", "/etc/cron.d", "/var/spool/cron")
 MAX_DELAY_SECONDS = 600
@@ -151,7 +152,9 @@ def normalize(alert):
     """One Wazuh alert in, one Event out. Raises ValueError if it has no usable time."""
     decoder = str(get(alert, "decoder.name")).lower()
     groups = get(alert, "rule.groups", [])
-    if "win" in get(alert, "data", {}):
+    if "web" in alert:
+        vendor, fields = "web", from_web(alert)
+    elif "win" in get(alert, "data", {}):
         vendor, fields = "windows", from_windows(alert)
     elif "suricata" in groups or get(alert, "data.event_type") in ("alert", "dns"):
         vendor, fields = "suricata", from_suricata(alert)
@@ -177,6 +180,6 @@ def normalize_all(alerts):
         try:
             event = normalize(alert)
             events[event.event_id] = event
-        except (ValueError, TypeError, AttributeError):
+        except (ValueError, TypeError, AttributeError, KeyError):
             skipped += 1
     return sorted(events.values(), key=lambda e: (e.time, e.event_id)), skipped

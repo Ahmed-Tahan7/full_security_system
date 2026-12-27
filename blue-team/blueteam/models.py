@@ -15,7 +15,11 @@ def load_config(path=ROOT / "config.yaml"):
     cfg["integration"]["grc_url"] = os.environ.get("GRC_URL", cfg["integration"]["grc_url"])
     cfg["integration"]["grc_token"] = os.environ.get("GRC_TOKEN", cfg["integration"]["grc_token"])
     cfg["integration"]["exercise_run_id"] = os.environ.get("EXERCISE_RUN_ID", cfg["integration"]["exercise_run_id"])
+    cfg["web"]["log_file"] = os.environ.get("WEB_LOG", cfg["web"]["log_file"])
     cfg["llm"]["url"] = os.environ.get("LLM_URL", cfg["llm"]["url"])
+    cfg["llm"]["model"] = os.environ.get("LLM_MODEL", cfg["llm"]["model"])
+    if os.environ.get("LLM_AUTO_GPU"):
+        cfg["llm"]["num_gpu"] = None
     if os.environ.get("SIMULATE_ALL"):
         cfg["response"]["live_actions"] = []
     return cfg
@@ -26,7 +30,7 @@ class Event:
     """One log line in the common format, whatever product it came from."""
     event_id: str
     time: datetime              # always UTC
-    vendor: str                 # windows, linux, suricata, fortinet, opnsense
+    vendor: str                 # windows, linux, suricata, fortinet, opnsense, web
     host: str                   # machine that reported it
     action: str                 # login, service_ticket, privilege_use, ...
     outcome: str = ""           # success or failure
@@ -59,6 +63,7 @@ class Incident:
     links: list                 # shared entities used to join steps into a case
     case_id: str = ""
     synthetic: bool = False
+    exercise_run_id: str = ""   # a label from the traffic, if there was one. Never used to detect.
 
     def to_dict(self):
         data = asdict(self)

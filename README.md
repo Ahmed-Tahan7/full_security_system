@@ -19,15 +19,43 @@ records through one hub.
 
 The three parts meet only at **GRC's API**. There is no direct Red↔Blue call;
 they correlate through a shared `exercise_run_id` that both stamp on their
-records, so a finding and the incident it provoked line up in GRC.
+records. Blue watches the traffic to Juice Shop through `web-sensor/`, detects
+Red's attacks by itself, and names the matching Red finding in its incident.
+
+## Run everything with one command (Windows, after the first setup below)
+```
+.\start-console.cmd             # Docker Desktop, all containers, the console, and the browser
+docker compose stop             # stops the containers again
+```
 
 ## Run the whole stack
 ```
 cp .env.example .env            # set the four service tokens, pick one EXERCISE_RUN_ID
-docker compose up -d --build    # GRC :8000, Juice Shop :3000, Blue dashboard :8501
-docker compose --profile llm up -d ollama   # optional: local model for Red's LLM check
-python scripts/integration_smoke.py          # cross-team flow + correlation check
+docker compose up -d --build    # GRC :8000, Juice Shop :3000, Blue :8501 (API :8502)
+python scripts/integration_smoke.py          # real attack, detection and link
 ```
+
+## Local AI model (optional)
+One model, `llama3.1` in Ollama, serves all three parts. Nothing leaves the computer.
+
+| Part | Uses it to | Without it |
+|---|---|---|
+| Red | Plan a run and comment on results, and as the target of the prompt-injection check | Fixed rules plan, the check is skipped |
+| Blue | Write a short summary of an incident, checked against the evidence | The plain explanation is shown |
+| GRC | Compare clauses of two regulations, for a person to review | A simple word comparison |
+
+Turn it on with the lines under "Local AI model" in `.env.example`, then download it once (4.9 GB):
+`docker compose up -d && docker compose exec ollama ollama pull llama3.1`. It needs about 6 GB of
+memory, on an NVIDIA card or in Docker. On a processor alone, Red's planning can time out, and
+fixed rules then make the plan.
+
+## Open the console (one GUI for everything)
+```
+pip install -r red-team/requirements.txt -r console/requirements.txt   # once, in .venv
+python -m console                            # http://127.0.0.1:8080  (Windows: start-console.cmd)
+```
+Sign in with your name and `CONSOLE_PASSWORD` from `.env` for full access, or with one team's
+token for only that team's actions. See `console/README.md`.
 
 ## Drive the Red agent (host CLI)
 ```
@@ -38,4 +66,5 @@ python -m redteam.cli run --run-id RUN-2026-001 --no-llm --target AST-002=http:/
 
 ## Read next
 - `INTEGRATION.md` — how the three parts fit together and the gotchas
+- `console/README.md` — the central GUI
 - `red-team/README.md`, `blue-team/README.md`, `grc/README.md` — each part

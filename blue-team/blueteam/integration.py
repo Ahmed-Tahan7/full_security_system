@@ -110,7 +110,7 @@ def grc_report(incident, actions, runs=()):
     run = find_run(incident, runs, asset.get("ip_or_url", ""))
     return {
         "incident_id": incident["incident_id"],
-        "exercise_run_id": run["exercise_run_id"] if run else None,
+        "exercise_run_id": run["exercise_run_id"] if run else incident.get("exercise_run_id") or None,
         "target_asset": asset.get("asset_id") or incident["host"],
         "mitre_technique_id": incident["technique"],
         "mttd_sec": seconds_between(incident["start"], detected),
@@ -120,7 +120,32 @@ def grc_report(incident, actions, runs=()):
             f"{a['kind']}:{a['target']}" + (" (simulated)" if a["status"] == "simulated" else "")
             for a in contained) or "none",
         "residual_status": residual,
+        "weaknesses": incident["facts"].get("weaknesses", []),
     }
+
+
+def load_findings(cfg):
+    """The confirmed findings of the Red team, from GRC. Empty when GRC has none or gives no answer."""
+    try:
+        reply = requests.get(cfg["integration"]["grc_url"] + "/api/v1/remediation", headers=login(cfg), timeout=5)
+        reply.raise_for_status()
+        return [f for f in reply.json() if isinstance(f, dict) and f.get("finding_id")]
+    except (requests.RequestException, ValueError, TypeError):
+        return []
+
+
+def related_findings(body, weaknesses, findings):
+    """Findings that show the same weakness, on the same asset, in the same run.
+    Without a known weakness, the same MITRE technique has to match."""
+    return {f["finding_id"] for f in findings
+            if f.get("exercise_run_id") == body["exercise_run_id"] and f.get("target_asset") == body["target_asset"]
+            and (f.get("cwe_id") in weaknesses if weaknesses
+                 else f.get("mitre_technique_id") == body["mitre_technique_id"])}
+
+
+def is_sample(incident, report):
+    """Made-up data without a run of its own must never be counted in a real exercise."""
+    return incident["synthetic"] and not report["exercise_run_id"]
 
 
 def send_report(report, cfg):
@@ -130,6 +155,11 @@ def send_report(report, cfg):
     if reply.status_code >= 400:
         return f"refused ({reply.status_code}): {reply.text[:200]}"
     return reply.json()["status"]
+
+
+def contract_id(incident_id):
+    """The same incident always gets the same UUID, so GRC sees an update and not a second incident."""
+    return str(uuid.UUID(bytes=hashlib.sha256(incident_id.encode()).digest()[:16], version=4))
 
 
 def to_contract(report, actions, cfg):
@@ -150,8 +180,7 @@ def to_contract(report, actions, cfg):
     contained = report["residual_status"] == "contained"
     person = any(a["decided_by"] and a["status"] in ("done", "undone") for a in actions)
     return {
-        # The same incident always gets the same UUID, so GRC sees an update and not a second incident.
-        "incident_id": str(uuid.UUID(bytes=hashlib.sha256(report["incident_id"].encode()).digest()[:16], version=4)),
+        "incident_id": contract_id(report["incident_id"]),
         "exercise_run_id": run_id,
         "target_asset": asset_id,
         "mitre_technique_id": report["mitre_technique_id"],
@@ -165,15 +194,27 @@ def to_contract(report, actions, cfg):
     }, ""
 
 
-def send_all(reports, store, cfg):
-    """Sends every report and returns one line for each. A second click sends no duplicates."""
+def send_all(reports, store, cfg, only_new=False):
+    """Sends every report and returns one line for each. A second click sends no duplicates.
+    only_new skips reports that GRC already answered and that did not change since."""
     if not cfg["integration"]["grc_url"]:
         raise ValueError("Set integration.grc_url in config.yaml first.")
-    lines = []
+    lines, findings = [], load_findings(cfg) if reports else []
     for report in reports:
         body, reason = to_contract(report, store.actions(report["incident_id"]), cfg)
         try:
-            result = f"not sent, {reason}" if reason else send_report(store.with_version(body), cfg)
+            if reason:
+                result = f"not sent, {reason}"
+            else:
+                # A link stays after a retest disproves the finding: the attack still happened.
+                links = store.sent_links(body["incident_id"]) | related_findings(body, report.get("weaknesses"), findings)
+                if links:
+                    body["related_finding_ids"] = sorted(links)
+                body = store.with_version(body)
+                if only_new and store.is_delivered(body):
+                    continue
+                result = send_report(body, cfg)
+                store.mark_delivered(body)
         except (requests.RequestException, ValueError, KeyError) as error:
             return lines + [f"GRC did not answer ({type(error).__name__}). Nothing is lost, send again later."]
         lines.append(f"{report['incident_id']}: {result}")

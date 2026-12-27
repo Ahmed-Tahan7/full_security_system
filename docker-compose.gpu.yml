@@ -1,0 +1,7 @@
+# Added through COMPOSE_FILE in .env, only on a computer with an NVIDIA card: runs the model on it.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]

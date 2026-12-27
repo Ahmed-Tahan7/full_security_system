@@ -153,6 +153,7 @@ def remediation_items(db: Session) -> list[dict]:
         score = risk.risk_score if risk else 0
         items.append({
             "finding_id": f.finding_id,
+            "exercise_run_id": f.exercise_run_id,  # lets Blue link its incidents to this finding
             "target_asset": f.target_asset,
             "cwe_id": p.get("cwe_id"),
             "stride_category": category,
