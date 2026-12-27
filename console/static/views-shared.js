@@ -17,6 +17,18 @@ async function launchAttack(url, useLlm) {
   refresh();
 }
 
+// The hostname the operator typed, from a URL or a bare host. '' if it is not a URL.
+function hostOf(value) {
+  try { const t = (value || '').trim(); return new URL(t.includes('//') ? t : 'http://' + t).hostname.toLowerCase(); }
+  catch { return ''; }
+}
+// The lab is always in scope; so is any host the operator has already authorized here.
+function inScope(host, scope) {
+  if (!host) return false;
+  if (host === 'localhost' || /^127\./.test(host) || /^172\.17\./.test(host)) return true;
+  return (scope.authorized || []).includes(host);
+}
+
 function launcher(d, defaultUrl) {
   const job = d.job;
   if (job && ACTIVE.has(job.status)) {
@@ -31,19 +43,50 @@ function launcher(d, defaultUrl) {
         act('Stop after this action', 'red', async () => { await api('red/job/stop', {method: 'POST'}); refresh(); }),
         h('a', {class: 'button', href: '#red'}, 'Watch the live log')));
   }
+  const scope = d.scope || {lab: [], authorized: []};
   const url = h('input', {type: 'url', value: defaultUrl, placeholder: 'http://127.0.0.1:3000', 'aria-label': 'Target website'});
   const llm = h('input', {type: 'checkbox'});
-  return sheet('Launch an attack',
-    h('p', {class: 'soft'}, 'Point the Red agent at a lab website. It plans and runs the attack on its own — no approval step — then Blue detects it and GRC turns it into risk. Only lab addresses are allowed.'),
-    h('div', {class: 'launch'},
-      h('label', {class: 'field'}, 'Target website', url,
-        h('small', null, 'Attacked as asset AST-002. Default is the lab target from RED_TARGET_URLS.')),
-      h('label', {class: 'tick'}, llm, 'Let the AI model plan the attacks (slower; unticked uses the fixed rules, which cover more)'),
-      h('div', {class: 'row'}, act('Launch autonomous attack', 'red', async () => {
-        if (!url.value.trim()) throw new Error('Enter the lab website address');
+
+  // Shown only when the typed host is not yet in scope: confirm authorization, then add and launch.
+  const hostName = h('b', {class: 'mono'}, '');
+  const owns = h('input', {type: 'checkbox'});
+  const confirm = h('div', {class: 'confirm'},
+    h('p', null, hostName, ' is not in scope. Launching sends real attacks at it, so confirm you may test it.'),
+    h('label', {class: 'tick'}, owns, 'I own this host or have written permission to test it'),
+    h('div', {class: 'row'},
+      act('Add to scope & launch', 'red', async () => {
+        if (!owns.checked) throw new Error('Tick the box to confirm you are authorized');
+        await api('red/scope', {body: {host: hostName.textContent}});
         await launchAttack(url.value.trim(), llm.checked);
       }, {class: 'main'}),
-      h('a', {class: 'button', href: '#red'}, 'Plan a run with approval instead'))));
+      h('button', {class: 'link', type: 'button', onclick: () => { confirm.style.display = 'none'; }}, 'Cancel')));
+  confirm.style.display = 'none';
+
+  const launch = act('Launch autonomous attack', 'red', async () => {
+    const v = url.value.trim();
+    if (!v) throw new Error('Enter the website address');
+    const host = hostOf(v);
+    if (!host) throw new Error('That is not a valid web address');
+    if (inScope(host, scope)) { await launchAttack(v, llm.checked); return; }
+    hostName.textContent = host; owns.checked = false; confirm.style.display = '';  // ask to authorize first
+  }, {class: 'main'});
+
+  const authorized = scope.authorized || [];
+  return sheet('Launch an attack',
+    h('p', {class: 'soft'}, 'Point the Red agent at a website. It plans and runs the attack on its own — no approval step — then Blue detects it and GRC turns it into risk.'),
+    h('div', {class: 'launch'},
+      h('label', {class: 'field'}, 'Target website', url,
+        h('small', null, 'Attacked as asset AST-002. The lab is always in scope; a new host asks you to confirm authorization once, then is remembered.')),
+      h('label', {class: 'tick'}, llm, 'Let the AI model plan the attacks (slower; unticked uses the fixed rules, which cover more)'),
+      h('div', {class: 'row'}, launch, h('a', {class: 'button', href: '#red'}, 'Plan a run with approval instead')),
+      confirm),
+    h('div', {class: 'scope'},
+      h('h3', null, 'Authorized targets'),
+      h('p', {class: 'small soft'}, 'Always in scope: ', ...scope.lab.map(x => [mono(x), ' '])),
+      authorized.length
+        ? h('ul', {class: 'chips'}, authorized.map(host => h('li', null, mono(host),
+            act('remove', 'red', async () => { await api('red/scope/remove', {body: {host}}); refresh(); }, {class: 'link'}))))
+        : h('p', {class: 'small soft'}, 'No other hosts yet. Type one above and confirm you are authorized to add it.')));
 }
 
 function analytics(d) {
@@ -66,15 +109,15 @@ function analytics(d) {
 
 export function overview() {
   return [head('Overview', 'Start an attack, then watch all three teams in one place.'), live(async () => {
-    const [status, findings, incidents, risks, treatments, breaches, maps, models, quarantine, blue, job] = await Promise.all(
+    const [status, findings, incidents, risks, treatments, breaches, maps, models, quarantine, blue, job, scope] = await Promise.all(
       ['status', 'grc/findings', 'grc/incidents', 'grc/risks', 'grc/treatments', 'grc/breaches', 'grc/mappings?status=pending_review',
-        'grc/ai-models', 'grc/quarantine', 'blue/state', 'red/job'].map(p => soft(api(p))));
+        'grc/ai-models', 'grc/quarantine', 'blue/state', 'red/job', 'red/scope'].map(p => soft(api(p))));
     // seconds_remaining changes on every call; keep only what this page shows
     const late = list(breaches).map(({id, regime, asset_id, status, signed_by, due_at}) => ({id, regime, asset_id, status, signed_by, due_at}));
     const actions = list(blue.incidents).flatMap(i => i.actions.filter(a => a.can_decide).map(a => ({kind: a.kind, target: a.target, case: i.case_id})));
     return {status, findings, incidents, risks, treatments, late, maps: list(maps).length, models, quarantine: list(quarantine).length,
       actions, job: job.job && {status: job.job.status, run_id: job.job.run_id, plan: job.job.plan.length, metrics: job.job.metrics},
-      grcDown: findings.failed};
+      scope: scope.failed ? {lab: [], authorized: []} : scope, grcDown: findings.failed};
   }, d => {
     const todo = [];
     const add = (team, text, href, label) => todo.push(h('li', null, key(team), h('span', null, text), h('a', {href}, label)));

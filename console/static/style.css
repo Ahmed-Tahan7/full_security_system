@@ -6,6 +6,7 @@
   --red-wash:#fbeef0;--blue-wash:#ebf3fb;
   --good:#1a7a4c;--warn:#8f5b00;--bad:#b3261e;
   --heat:28,31,43;
+  --risk-low:#2f9e5f;--risk-med:#e3b004;--risk-high:#e07b1a;--risk-crit:#c62828;
   --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
   color-scheme:light;
 }
@@ -15,6 +16,7 @@
   --red-wash:#2e1d25;--blue-wash:#1a2836;
   --good:#5cc592;--warn:#e3ae55;--bad:#ff8a80;
   --heat:232,234,241;
+  --risk-low:#2f8d57;--risk-med:#cba52f;--risk-high:#cf7322;--risk-crit:#d23b3b;
   color-scheme:dark;
 }}
 *{box-sizing:border-box}
@@ -111,6 +113,11 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1rem;m
 .gauge-hole b{font-size:1.55rem;line-height:1;font-weight:650}
 .numbers summary{font-weight:500}
 .launch{display:grid;gap:.75rem}.launch .field{max-width:34rem}
+.confirm{display:grid;gap:.5rem;max-width:40rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:8px;background:var(--red-wash)}
+.scope{margin-top:1.1rem;display:grid;gap:.45rem;border-top:1px solid var(--line);padding-top:1rem}
+.scope h3{margin:0;font-size:1rem}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.chips li{display:flex;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:999px;padding:.2rem .3rem .2rem .8rem}
 
 /* exercise: red on the left, blue on the right, the shared asset between them */
 .meet{display:grid;grid-template-columns:minmax(0,1fr) 13rem minmax(0,1fr)}
@@ -124,9 +131,17 @@ details.sheet{display:block}details.sheet>summary{line-height:1.9}
 .sheet.flush{padding:0;overflow:hidden;gap:0}
 
 /* risk grid */
-.grid5{display:grid;grid-template-columns:auto repeat(5,minmax(2.2rem,3.6rem));gap:2px;justify-content:start;font-variant-numeric:tabular-nums}
-.grid5 div{display:grid;place-items:center;min-height:2.4rem;border-radius:3px;font-weight:600}
-.grid5 .axis{font-weight:400;color:var(--soft);font-size:.87rem;padding:0 .5rem;min-height:1.6rem}
+.grid5{display:grid;grid-template-columns:auto repeat(5,minmax(2.4rem,3.6rem));gap:3px;justify-content:start;font-variant-numeric:tabular-nums}
+.grid5 div{display:grid;place-items:center;min-height:2.6rem;border-radius:4px;font-weight:700;font-size:1.02rem}
+.grid5 .axis{font-weight:500;color:var(--soft);font-size:.87rem;padding:0 .5rem;min-height:1.6rem;background:none!important;box-shadow:none}
+.risk-low{background:var(--risk-low);color:#fff}
+.risk-med{background:var(--risk-med);color:#1c1f2b}
+.risk-high{background:var(--risk-high);color:#fff}
+.risk-crit{background:var(--risk-crit);color:#fff}
+.grid5 .risk-low,.grid5 .risk-med,.grid5 .risk-high,.grid5 .risk-crit{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.risk-legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
+.risk-legend .swatch{display:inline-flex;align-items:center;gap:.4rem;color:var(--soft)}
+.risk-legend i{width:.95rem;height:.95rem;border-radius:3px}
 .events{list-style:none;margin:0;padding:0;max-height:24rem;overflow:auto}
 .events li{display:grid;grid-template-columns:6.6rem 8.5rem minmax(0,1fr);gap:.6rem;padding:.3rem 0;border-bottom:1px solid var(--line)}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr));gap:.3rem .9rem}

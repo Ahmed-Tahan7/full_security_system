@@ -151,6 +151,45 @@ def test_autonomous_still_refuses_a_target_outside_the_lab(sign_in, lab):
     assert job["status"] == "rejected" and lab.calls == []  # the allowlist drops it before anything runs
 
 
+def test_operator_can_authorize_a_host_then_attack_it(sign_in, lab):
+    c = sign_in("red")
+    scope = c.get("/api/red/scope").json()
+    assert scope["authorized"] == [] and any("127.0.0.1" in x for x in scope["lab"])
+    # Out of scope until authorized: the autonomous run is dropped before anything fires.
+    c.post("/api/red/runs", json={"run_id": "RUN-2026-050", "checks": ["sqli"],
+                                  "targets": "AST-002=http://app.example.com", "auto": True})
+    assert wait(c, "rejected", "completed", "error")["status"] == "rejected" and lab.calls == []
+    # Authorize it (the page collected the "I am authorized" confirmation), then it runs.
+    r = c.post("/api/red/scope", json={"host": "https://app.example.com/login"})
+    assert r.status_code == 200 and r.json()["authorized"] == ["app.example.com"]
+    c.post("/api/red/runs", json={"run_id": "RUN-2026-051", "checks": ["sqli"],
+                                  "targets": "AST-002=http://app.example.com", "auto": True})
+    assert wait(c, "completed", "error")["status"] == "completed" and lab.calls == ["sqli"]
+
+
+def test_authorized_host_persists_to_disk_and_can_be_removed(sign_in, lab, tmp_path):
+    from redteam.transport import allowlist
+
+    from console.red import RedRuns
+    c = sign_in("red")
+    assert c.post("/api/red/scope", json={"host": "app.example.com"}).status_code == 200
+    assert (tmp_path / "runs" / "scope.json").exists()
+    # A fresh Red side on the same folder reloads the authorized host from disk.
+    allowlist._RUNTIME_HOSTS.clear()
+    assert RedRuns(tmp_path / "runs", executor=lab).scope()["authorized"] == ["app.example.com"]
+    assert c.post("/api/red/scope/remove", json={"host": "app.example.com"}).json()["authorized"] == []
+
+
+def test_scope_is_read_by_all_but_changed_only_by_red_and_rejects_nonsense(sign_in):
+    c = sign_in("blue")
+    assert c.get("/api/red/scope").status_code == 200
+    assert c.post("/api/red/scope", json={"host": "app.example.com"}).status_code == 403
+    assert c.post("/api/red/scope/remove", json={"host": "app.example.com"}).status_code == 403
+    c = sign_in("red")
+    assert c.post("/api/red/scope", json={"host": "not a host"}).status_code == 409
+    assert c.post("/api/red/scope", json={"host": "127.0.0.1"}).status_code == 409  # lab is already in scope
+
+
 def test_a_run_id_that_grc_already_knows_is_not_suggested(sign_in, grc):
     from console.tests.conftest import TOKENS
     c = sign_in("red")

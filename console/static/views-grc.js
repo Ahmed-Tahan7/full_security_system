@@ -6,20 +6,25 @@ const lines = s => (s || '').split(/[\n,]/).map(x => x.trim()).filter(Boolean);
 const yes = v => v == null ? 'not checked' : h('span', {class: v ? 'good' : 'bad'}, v ? 'within limit' : 'over limit');
 
 // ------------------------------------------------------------------ risks
+// Standard 5x5 risk zones by score (likelihood x impact): green low -> red critical.
+const riskBand = score => score <= 4 ? 'risk-low' : score <= 9 ? 'risk-med' : score <= 14 ? 'risk-high' : 'risk-crit';
 function matrix(risks) {
   const cells = [];
   for (let impact = 5; impact >= 1; impact--) {
     cells.push(h('div', {class: 'axis'}, impact));
     for (let l = 1; l <= 5; l++) {
-      const here = risks.filter(r => r.likelihood === l && r.impact === impact), strength = .05 + l * impact / 25 * .75;
-      const c = h('div', {title: `Likelihood ${l}, impact ${impact}: ` + (here.map(r => `risk ${r.id} (${r.asset_id})`).join(', ') || 'none')}, here.length || '');
-      c.style.background = `rgba(var(--heat),${strength})`;
-      if (strength > .58) c.style.color = 'var(--sheet)';
-      cells.push(c);
+      const here = risks.filter(r => r.likelihood === l && r.impact === impact);
+      cells.push(h('div', {class: riskBand(l * impact),
+        title: `Likelihood ${l}, impact ${impact} (score ${l * impact}): ` + (here.map(r => `risk ${r.id} (${r.asset_id})`).join(', ') || 'none')},
+        here.length || ''));
     }
   }
-  return h('div', {class: 'stack'}, h('div', {class: 'small soft'}, 'Impact, 1 to 5'), h('div', {class: 'grid5', role: 'img', 'aria-label': 'Number of risks for each likelihood and impact. The table lists the same risks.'},
-    cells, h('div', {class: 'axis'}), [1, 2, 3, 4, 5].map(n => h('div', {class: 'axis'}, n))), h('div', {class: 'small soft'}, 'Likelihood, 1 to 5. Numbers count inherent risks.'));
+  const swatch = (band, label) => h('span', {class: 'swatch'}, h('i', {class: band}), label);
+  return h('div', {class: 'stack'}, h('div', {class: 'small soft'}, 'Impact, 1 to 5'),
+    h('div', {class: 'grid5', role: 'img', 'aria-label': 'Risk zones by likelihood and impact, green low to red critical. The register table below lists the same risks.'},
+      cells, h('div', {class: 'axis'}), [1, 2, 3, 4, 5].map(n => h('div', {class: 'axis'}, n))),
+    h('div', {class: 'small soft'}, 'Likelihood, 1 to 5. Numbers count inherent risks.'),
+    h('div', {class: 'risk-legend small'}, swatch('risk-low', 'Low'), swatch('risk-med', 'Medium'), swatch('risk-high', 'High'), swatch('risk-crit', 'Critical')));
 }
 const propose = r => ask(`Treat risk ${r.id}`, `${r.stride_category} on ${r.asset_id}, residual score ${r.residual_score}.`, [
   {name: 'strategy', label: 'Strategy', type: 'select', options: ['mitigate', 'transfer', 'avoid', 'accept']}, {name: 'owner', label: 'Owner', value: me.name},

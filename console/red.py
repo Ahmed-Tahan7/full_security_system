@@ -14,11 +14,14 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
+from urllib.parse import urlparse
+
 from redteam.agent.graph import RedTeamAgent
 from redteam.agent.llm import OllamaLLM
 from redteam.cli import _write_evidence, cmd_retest, parse_targets
 from redteam.integration.grc_client import GRCClient
 from redteam.report.generator import TraceabilityError, write_reports
+from redteam.transport import allowlist
 from redteam.verify.registry import CHECKS
 
 RUN_ID = re.compile(r"RUN-\d{4}-\d{3}")
@@ -43,11 +46,53 @@ def _read(path: Path, default):
 
 
 class RedRuns:
-    def __init__(self, runs_dir: Path, *, http=None, executor=None, llm_factory=OllamaLLM):
+    def __init__(self, runs_dir: Path, *, http=None, executor=None, llm_factory=OllamaLLM,
+                 scope_file: Path | None = None):
         self.runs_dir = Path(runs_dir)
         self._http, self._executor, self._llm_factory = http, executor, llm_factory
         self._lock = threading.Lock()
         self._job: dict | None = None
+        self.scope_file = Path(scope_file) if scope_file else self.runs_dir / "scope.json"
+        for host in _read(self.scope_file, {}).get("hosts", []):
+            allowlist.allow_host(host)
+
+    # ------------------------------------------------------------ scope (authorized targets)
+
+    @staticmethod
+    def host_of(value: str) -> str:
+        """The hostname from a URL or bare host the operator typed. Raises on nonsense."""
+        text = (value or "").strip()
+        if not text:
+            raise RedError("Type a host or URL first")
+        parsed = urlparse(text if "//" in text else f"//{text}")
+        host = (parsed.hostname or "").strip().lower()
+        if not host or " " in host or "/" in host:
+            raise RedError(f"That is not a valid host: {value!r}")
+        return host
+
+    def scope(self) -> dict:
+        """The lab (always in scope) and the hosts the operator has authorized here."""
+        lab = sorted(allowlist.ALLOWED_HOSTS) + [str(n) for n in allowlist.ALLOWED_SUBNETS]
+        return {"lab": lab, "authorized": sorted(allowlist.runtime_hosts())}
+
+    def _save_scope(self) -> None:
+        self.scope_file.parent.mkdir(parents=True, exist_ok=True)
+        self.scope_file.write_text(
+            json.dumps({"hosts": sorted(allowlist.runtime_hosts())}, indent=2), encoding="utf-8")
+
+    def authorize(self, value: str) -> dict:
+        """Add a host the operator confirms they may test. The confirmation is the UI's job."""
+        host = self.host_of(value)
+        if host in allowlist.ALLOWED_HOSTS:
+            raise RedError(f"{host} is already in the lab scope")
+        allowlist.allow_host(host)
+        self._save_scope()
+        return self.scope()
+
+    def deauthorize(self, value: str) -> dict:
+        allowlist.disallow_host(self.host_of(value))
+        self._save_scope()
+        return self.scope()
 
     # ------------------------------------------------------------ what exists
 

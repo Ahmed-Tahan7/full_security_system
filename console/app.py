@@ -77,6 +77,10 @@ class RunRequest(BaseModel):
     max_seconds: float = Field(default=600, ge=10, le=3600)
 
 
+class ScopeHost(BaseModel):
+    host: str = Field(min_length=1, max_length=255)  # a URL or bare host the operator typed
+
+
 class Approval(BaseModel):
     action_ids: list[str] = []
 
@@ -265,6 +269,19 @@ def create_app(*, grc_transport=None, blue_transport=None, red=None) -> FastAPI:
             except (httpx.HTTPError, ValueError, KeyError, TypeError):
                 pass  # GRC is off: Red's own folder still counts
         return side.options(used)
+
+    @app.get("/api/red/scope")
+    def red_scope(_: dict = Depends(signed_in), side=Depends(red_side)):
+        return side.scope()
+
+    @app.post("/api/red/scope")
+    def red_authorize(body: ScopeHost, _: dict = Depends(needs("red")), side=Depends(red_side)):
+        # The page only calls this after the operator confirmed they are authorized to test the host.
+        return attempt(side.authorize, body.host)
+
+    @app.post("/api/red/scope/remove")
+    def red_deauthorize(body: ScopeHost, _: dict = Depends(needs("red")), side=Depends(red_side)):
+        return attempt(side.deauthorize, body.host)
 
     @app.get("/api/red/job")
     def red_job(_: dict = Depends(signed_in), side=Depends(red_side)):

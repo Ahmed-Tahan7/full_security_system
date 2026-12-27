@@ -65,6 +65,10 @@ Then `live_actions` in `blue-team/config.yaml` applies, and approved actions are
 - Red keeps its own limits even on the Overview's autonomous launch: the lab allowlist, step
   and time budgets, the stop button, and fixed checks (not the model) deciding what is proven.
   Only the approval step is skipped; the full-cycle version is `python -m autonomous`.
+- The lab (localhost / 127.0.0.0/8 / the Docker subnet) is always in scope. To attack a host
+  of your own, type it in the Overview launcher: a host that is not yet in scope asks you to
+  confirm you are authorized to test it, once, then is remembered (saved to `runs/scope.json`,
+  removable under "Authorized targets"). Only add hosts you own or have permission to test.
 - A run ID with saved evidence is never overwritten.
 - Restarting the console ends all sessions and forgets a plan that was not approved yet.
 

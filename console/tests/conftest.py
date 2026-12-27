@@ -60,6 +60,15 @@ def lab():
     return Lab()
 
 
+@pytest.fixture(autouse=True)
+def _clean_runtime_scope():
+    """The allowlist's run-time host set is process-global; keep tests independent."""
+    from redteam.transport import allowlist
+    allowlist._RUNTIME_HOSTS.clear()
+    yield
+    allowlist._RUNTIME_HOSTS.clear()
+
+
 @pytest.fixture
 def client(grc, lab, tmp_path):
     def blue_config():
