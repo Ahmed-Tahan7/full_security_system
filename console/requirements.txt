@@ -1,0 +1,5 @@
+# The console also imports the Red agent, so install red-team/requirements.txt too.
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.28
+pytest>=8

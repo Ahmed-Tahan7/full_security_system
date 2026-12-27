@@ -22,5 +22,5 @@ COPY docker/demo.sh docker/demo.sh
 RUN useradd --create-home app && mkdir -p data/out && chown app data/out
 USER app
 
-EXPOSE 8501 8100
+EXPOSE 8501 8502 8100
 CMD ["sh", "docker/demo.sh"]
