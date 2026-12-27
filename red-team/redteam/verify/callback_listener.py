@@ -6,7 +6,14 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 class CallbackListener:
     """Tiny local HTTP server that records which tokens it received."""
 
-    def __init__(self, host="0.0.0.0", port=0):
+    def __init__(self, host="0.0.0.0", port=0, origin="server"):
+        # `origin` = where the callback FIRES, which decides the host the
+        # target dials back to:
+        #   "browser" — payload runs in a browser on the host (XSS/DOM) -> 127.0.0.1
+        #   "server"  — payload runs in the target server/container (SSRF, OS cmd)
+        #               -> an address reachable from inside the container.
+        # CALLBACK_HOST overrides both; otherwise per-origin env vars apply.
+        self.origin = origin
         self._hits = set()
         self._lock = threading.Lock()
         handler = self._make_handler()
@@ -42,9 +49,14 @@ class CallbackListener:
 
     @property
     def callback_url(self) -> str:
-        # The address the target/browser calls back to. It must be reachable
-        # from wherever the browser runs: 127.0.0.1 when the agent runs on the
-        # host (default), or the Docker gateway (172.17.0.1) when it runs
-        # inside the lab network. Set CALLBACK_HOST to override.
-        host = os.getenv("CALLBACK_HOST", "127.0.0.1")
+        override = os.getenv("CALLBACK_HOST")
+        if override:
+            host = override
+        elif self.origin == "browser":
+            # Browser on the host dials back to the host loopback.
+            host = os.getenv("CALLBACK_HOST_BROWSER", "127.0.0.1")
+        else:
+            # Server inside the container dials back to the host; on Docker
+            # Desktop that's host.docker.internal, on a Linux lab 172.17.0.1.
+            host = os.getenv("CALLBACK_HOST_SERVER", "host.docker.internal")
         return f"http://{host}:{self.port}"

