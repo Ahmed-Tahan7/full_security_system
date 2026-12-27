@@ -11,7 +11,11 @@ against a live Docker lab (OWASP Juice Shop). 41 passing pytest tests.
   schema-shaped Finding object, ready for GRC export.
 
 ## Checks implemented
-See `redteam/verify/` for all 31 checks (one file per check).
+All checks are registered in `redteam/verify/registry.py` (name -> domain +
+CWE/STRIDE/MITRE/CVSS). The agent can plan any of them via `--check`, and the
+registry covers all four Red domains: web, business_logic, mobile_api (BOLA),
+and llm_ml (prompt-injection with a canary-leak verifier). The multi-domain
+`sqli_to_idor_chain` is run as one approved action (V3).
 
 # Track A — Agent, GRC integration & reporting
 
@@ -22,7 +26,10 @@ cp .env.example .env                 # set the tokens
 docker compose up -d --build         # Juice Shop (AST-002) + GRC on 127.0.0.1
 python -m redteam.cli profile        # GRC's register, ranked for Red
 python -m redteam.cli hello          # exit gate: read profile, POST one mock finding
-python -m redteam.cli run --run-id RUN-2026-001 --no-llm
+python -m redteam.cli run --run-id RUN-2026-001 --no-llm            # all applicable checks
+python -m redteam.cli run --run-id RUN-2026-001 --check sqli --check idor   # scope to checks
+python -m redteam.cli run --run-id RUN-2026-002 --check llm_prompt_injection # needs Ollama
+python -m redteam.cli run --run-id RUN-2026-003 --check sqli_to_idor_chain   # approved chain (V3)
 python -m redteam.cli report runs/RUN-2026-001 --ground-truth gt.json   # V4, optional
 python -m redteam.cli retest runs/RUN-2026-001   # V5: after remediation
 ```

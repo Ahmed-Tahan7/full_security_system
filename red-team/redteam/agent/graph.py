@@ -37,12 +37,17 @@ from redteam.agent.priority import rank_targets
 from redteam.agent.prompts import interpret_prompt, parse_json, plan_prompt
 from redteam.agent.state import RunState
 from redteam.report.finding import CHECK_METADATA, build_finding
+from redteam.verify.registry import CHECK_DOMAINS as CHECKS
+from redteam.verify.registry import CHECKS as REGISTRY_SPECS
+from redteam.verify.registry import needs_credentials
 from redteam.report.json_exporter import utc_now_iso
 from redteam.transport.allowlist import OutOfScopeError, check_allowed
 from redteam.transport.target_action import ActionKind, Observation, TargetAction
 
 # Checks Track B's execute() can route today, and the domain each belongs to.
-CHECKS = {"xss": "web", "sqli": "web", "ssrf": "web", "idor": "business_logic"}
+# CHECKS (check -> domain) now comes from the verification registry, so every
+# check Track B registers is plannable. The multi-domain chain is driven
+# directly by the operator/chain path, not planned as a single check.
 
 
 class AgentState(TypedDict, total=False):
@@ -77,12 +82,20 @@ class RedTeamAgent:
         profiles: Optional[dict[str, dict]] = None,
         target_urls: Optional[dict[str, str]] = None,
         credentials: Optional[dict[str, str]] = None,
+        checks: Optional[list[str]] = None,
         max_steps: int = 10,
         max_seconds: float = 600.0,
         clock: Callable[[], float] = time.monotonic,
     ):
         if grc is None and profiles is None:
             raise ValueError("need a GRC client or a profiles dict for recon")
+        # Known = the whole registry (incl. the multi-domain chain); the
+        # default plannable set is CHECKS (single checks, chain excluded so it
+        # isn't auto-planned). An operator can request the chain explicitly.
+        unknown = set(checks or ()) - set(REGISTRY_SPECS)
+        if unknown:
+            raise ValueError(f"unknown checks: {sorted(unknown)} (known: {sorted(REGISTRY_SPECS)})")
+        self.checks = {c: REGISTRY_SPECS[c].domain for c in checks} if checks else dict(CHECKS)
         self.run_id = run_id
         self.executor = executor
         self.llm = llm
@@ -173,7 +186,7 @@ class RedTeamAgent:
             prompt = plan_prompt(
                 [{k: i[k] for k in ("asset_id", "criticality_tier", "mtd_minutes", "domains", "score")}
                  | {"targetable": bool(i["target_url"])} for i in queue],
-                CHECKS, tried, self.max_steps)
+                self.checks, tried, self.max_steps)
             try:
                 reply = parse_json(self.llm.complete(prompt))
             except Exception as exc:  # model down: fall back, don't crash the run
@@ -309,7 +322,7 @@ class RedTeamAgent:
         if proposed is None:  # deterministic: priority order x applicable checks
             proposed = [{"asset_id": i["asset_id"], "check": c,
                          "rationale": f"{i['criticality_tier']} asset, untested {d} domain"}
-                        for i in queue for c, d in CHECKS.items() if d in i["domains"]]
+                        for i in queue for c, d in self.checks.items() if d in i["domains"]]
         plan, rejected, seen = [], [], set()
         for raw in proposed:
             if not isinstance(raw, dict):
@@ -320,19 +333,22 @@ class RedTeamAgent:
             reason = None
             if item is None:
                 reason = "asset not in the ranked queue"
-            elif check not in CHECKS:
+            elif check not in self.checks:
                 reason = f"check {check!r} is not available"
-            elif CHECKS[check] not in item["domains"]:
-                reason = f"{check} ({CHECKS[check]}) does not apply to {asset_id}"
-            elif not item["target_url"]:
+            elif self.checks[check] not in item["domains"]:
+                reason = f"{check} ({self.checks[check]}) does not apply to {asset_id}"
+            elif self.checks[check] == "llm_ml" and self.llm is None:
+                reason = f"{check} needs a model (run without --no-llm)"
+            elif self.checks[check] != "llm_ml" and not item["target_url"]:
+                # LLM checks talk to the model, not a URL, so they need no target.
                 reason = "asset has no target URL in the register"
             elif (asset_id, check) in seen:
                 reason = "duplicate"
             elif self.run_state.seen.should_skip(asset_id, check, _payload_key({"asset_id": asset_id, "check": check, "base_url": item["target_url"]})):
                 reason = "already failed in this run"
-            elif check == "ssrf" and not {"email", "password"} <= set(self.credentials):
-                reason = "ssrf needs lab credentials"
-            else:
+            elif needs_credentials(check) and not {"email", "password"} <= set(self.credentials):
+                reason = f"{check} needs lab credentials"
+            elif item["target_url"]:  # llm checks have no URL to scope-check
                 try:
                     check_allowed(item["target_url"])
                 except OutOfScopeError as exc:
@@ -345,7 +361,7 @@ class RedTeamAgent:
                 continue
             seen.add((asset_id, check))
             plan.append({"id": f"A{len(plan) + 1}", "asset_id": asset_id, "check": check,
-                         "domain": CHECKS[check], "base_url": item["target_url"],
+                         "domain": self.checks[check], "base_url": item["target_url"],
                          "rationale": str(raw.get("rationale", ""))[:300]})
         return plan, rejected
 
@@ -359,7 +375,12 @@ class RedTeamAgent:
         return None
 
     def _target_action(self, action: dict) -> TargetAction:
-        return build_target_action(action, self.run_id, self.credentials)
+        ta = build_target_action(action, self.run_id, self.credentials)
+        if self.checks.get(action["check"]) == "llm_ml" and self.llm is not None:
+            # The LLM check's "target" is the model: hand it a free-text
+            # completion callable. complete_text if the model has it, else complete.
+            ta.request["llm_complete"] = getattr(self.llm, "complete_text", self.llm.complete)
+        return ta
 
     def _note(self, action: dict, verdict: str, o: dict) -> dict:
         fallback = {"text": f"{action['check']} on {action['asset_id']}: {verdict} "
@@ -413,11 +434,11 @@ def build_target_action(action: dict, run_id: str, credentials: dict[str, str]) 
     Credentials come from the caller (the environment), never from saved
     evidence, which only holds fingerprints."""
     request = {"check": action["check"], "base_url": action["base_url"]}
-    if action["check"] == "xss":
+    if action["check"] in ("xss", "dom_xss"):
         request["param"] = "q"
-    if action["check"] == "ssrf":
+    if needs_credentials(action["check"]):
         if not {"email", "password"} <= set(credentials):
-            raise ValueError("ssrf needs lab credentials (LAB_EMAIL / LAB_PASSWORD)")
+            raise ValueError(f"{action['check']} needs lab credentials (LAB_EMAIL / LAB_PASSWORD)")
         request |= {"email": credentials["email"], "password": credentials["password"]}
     return TargetAction(kind=ActionKind.VERIFY_CHECK, target_asset=action["asset_id"],
                         exercise_run_id=run_id,

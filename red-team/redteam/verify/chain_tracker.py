@@ -47,13 +47,22 @@ class ChainTracker:
         return all_verified and len(domains) >= 2
 
     def to_chain_steps(self) -> list[dict]:
-        """Matches the chain_steps[] shape Track A's serializer expects."""
+        """Matches the chain_steps[] shape Track A's serializer expects.
+        The per-step `evidence` is carried in `state` so a reviewer (and Blue)
+        can replay each step, not just read that it 'verified'. Track A's
+        serializer keeps `state` and drops any field the schema forbids."""
         return [
             {
                 "step": s.step,
                 "domain": s.domain,
                 "action": s.action,
                 "verified": s.verified,
+                "state": s.evidence or None,
             }
             for s in self.steps
         ]
+
+    def step_evidence(self) -> list[dict]:
+        """Full per-step evidence, for the finding's verified_poc so Blue can
+        replay the whole chain (not just the last step)."""
+        return [{"step": s.step, "domain": s.domain, "evidence": s.evidence} for s in self.steps]

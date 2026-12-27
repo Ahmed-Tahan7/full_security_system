@@ -110,7 +110,8 @@ def cmd_run(agent: RedTeamAgent, grc: Optional[GRCClient], out_dir: Path, approv
 
     print(f"\nRun {agent.run_id}: plan from {pending['planner']}", file=out)
     for a in pending["plan"]:
-        print(f"  {a['id']:4} {a['asset_id']}  {a['check']:5} {a['base_url']:28} {a['rationale']}", file=out)
+        target = a["base_url"] or "(model, no URL)"  # LLM checks have no target URL
+        print(f"  {a['id']:4} {a['asset_id']}  {a['check']:20} {target:28} {a['rationale']}", file=out)
     for e in pending["excluded"]:
         print(f"  --   {e['asset_id']}  excluded: {e['reason']}", file=out)
     if not pending["plan"]:
@@ -265,6 +266,7 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
     r.add_argument("--run-id", type=run_id_arg, required=True, help="RUN-YYYY-NNN")
     r.add_argument("--target", action="append", help="AST-NNN=url (repeatable); default RED_TARGET_URLS")
     r.add_argument("--approver", help="name recorded on the approval")
+    r.add_argument("--check", action="append", help="restrict to these checks (repeatable); default all")
     r.add_argument("--no-llm", action="store_true", help="deterministic planner, no Ollama")
     r.add_argument("--no-post", action="store_true", help="don't post findings to GRC")
     r.add_argument("--max-steps", type=int, default=10)
@@ -305,7 +307,7 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
             grc=grc if not args.no_post else None,
             profiles=grc.fetch_profiles() if args.no_post else None,
             target_urls=parse_targets(args.target or os.getenv("RED_TARGET_URLS")),
-            credentials=creds, max_steps=args.max_steps, max_seconds=args.max_seconds,
+            credentials=creds, checks=args.check, max_steps=args.max_steps, max_seconds=args.max_seconds,
         )
         out_dir = args.out or RED_ROOT / "runs" / args.run_id
         return cmd_run(agent, None if args.no_post else grc, out_dir, args.approver, ask, out)

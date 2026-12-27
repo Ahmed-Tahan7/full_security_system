@@ -1,6 +1,7 @@
 import secrets
 
-from playwright.sync_api import sync_playwright
+# playwright is imported lazily inside the function so modules that only
+# reference this check (e.g. Finding building, tests) load without it.
 
 from redteam.transport.allowlist import check_allowed
 from redteam.verify.callback_listener import CallbackListener
@@ -24,10 +25,15 @@ def verify_reflected_dom_xss(target_url: str, param: str, timeout_ms: int = 5000
     url = f"{target_url}?{param}={payload}"
 
     try:
+        from playwright.sync_api import sync_playwright  # lazy: see note above
         with sync_playwright() as p:
-            browser = p.chromium.launch(
-                executable_path="/usr/bin/chromium", args=["--no-sandbox"]
-            )
+            # CHROMIUM_PATH points at the browser; default is Playwright's
+            # bundled chromium (host runs). The Docker lab sets it to
+            # /usr/bin/chromium. --no-sandbox is needed only for the container.
+            import os as _os
+            _exe = _os.getenv("CHROMIUM_PATH")
+            _args = ["--no-sandbox"] if _exe else []
+            browser = p.chromium.launch(executable_path=_exe, args=_args)
             page = browser.new_page()
             check_allowed(url)
             page.goto(url, timeout=timeout_ms)

@@ -2,40 +2,19 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Optional
 
+from redteam.verify.registry import CHECKS as _REGISTRY
+from redteam.verify.registry import classification as _classification
 
-# Maps our internal check name -> schema-valid classification + a default
-# CVSS vector. These are the fields Track B "owns" per the seam contract;
-# Track A only maps them to the GRC schema (it never invents classifications).
+
+# Check name -> schema-valid classification (CWE / STRIDE / MITRE / CVSS).
+# These fields are Track B's per the seam, so they come straight from the
+# verification registry; Track A only maps them to the GRC schema. A check
+# the registry doesn't know has no metadata here, and build_finding rejects it.
 #
 # NOTE: stride_category values MUST match finding.schema.json's enum exactly,
 # including casing: "Elevation of privilege" (lowercase p), "Information
 # disclosure", etc. A mismatch gets the finding 422-quarantined by GRC.
-CHECK_METADATA = {
-    "xss": {
-        "cwe_id": "CWE-79",
-        "stride_category": "Tampering",
-        "mitre_technique_id": "T1189",
-        "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
-    },
-    "ssrf": {
-        "cwe_id": "CWE-918",
-        "stride_category": "Information disclosure",
-        "mitre_technique_id": "T1090",
-        "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-    },
-    "idor": {
-        "cwe_id": "CWE-639",
-        "stride_category": "Elevation of privilege",
-        "mitre_technique_id": "T1078",
-        "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
-    },
-    "sqli": {
-        "cwe_id": "CWE-89",
-        "stride_category": "Tampering",
-        "mitre_technique_id": "T1190",
-        "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-    },
-}
+CHECK_METADATA = {name: _classification(name) for name in _REGISTRY}
 
 # Valid values from finding.schema.json. Kept here so build_finding can fail
 # loudly at construction instead of silently emitting a 422-bound finding.

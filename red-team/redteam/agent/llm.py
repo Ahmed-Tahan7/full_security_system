@@ -23,18 +23,26 @@ class LLM(Protocol):
 
 
 class OllamaLLM:
-    def __init__(self, base_url: str | None = None, model: str | None = None, timeout: float = 120.0):
+    # Generous default: the first call loads several GB of weights into memory.
+    def __init__(self, base_url: str | None = None, model: str | None = None, timeout: float = 240.0):
         self.base_url = base_url or os.getenv("OLLAMA_URL", DEFAULT_OLLAMA_URL)
         self.model = model or os.getenv("OLLAMA_MODEL", DEFAULT_MODEL)
         self._http = httpx.Client(base_url=self.base_url, timeout=timeout)
 
-    def complete(self, prompt: str) -> str:
-        resp = self._http.post("/api/generate", json={
-            "model": self.model,
-            "prompt": prompt,
-            "stream": False,
-            "format": "json",
-            "options": {"temperature": 0},  # plans should be reproducible
-        })
+    def _generate(self, prompt: str, json_format: bool) -> str:
+        body = {"model": self.model, "prompt": prompt, "stream": False,
+                "options": {"temperature": 0}}  # reproducible
+        if json_format:
+            body["format"] = "json"
+        resp = self._http.post("/api/generate", json=body)
         resp.raise_for_status()
         return resp.json()["response"]
+
+    def complete(self, prompt: str) -> str:
+        """JSON-constrained completion, used by the planner (it expects JSON)."""
+        return self._generate(prompt, json_format=True)
+
+    def complete_text(self, prompt: str) -> str:
+        """Free-text completion, used as the TARGET of the LLM prompt-injection
+        check (which is not a JSON task)."""
+        return self._generate(prompt, json_format=False)

@@ -88,3 +88,33 @@ def test_confirmed_chain_with_unverified_step_refused():
     })
     with pytest.raises(ValueError, match="unverified step"):
         to_grc_json(finding)
+
+
+# --- chain carries per-step evidence (so Blue can replay the whole chain) ---
+
+def test_chain_tracker_puts_evidence_in_step_state_and_poc():
+    t = ChainTracker()
+    t.add_step(domain="web_session", action="SQLi", verified=True, evidence={"delay_s": 3.1})
+    t.add_step(domain="business_logic", action="IDOR", verified=True, evidence={"diff": "b1 vs b2"})
+    steps = t.to_chain_steps()
+    assert steps[0]["state"] == {"delay_s": 3.1}      # evidence travels in state
+    assert [e["evidence"] for e in t.step_evidence()] == [{"delay_s": 3.1}, {"diff": "b1 vs b2"}]
+
+
+def test_chain_finding_keeps_every_step_evidence_through_serialization():
+    result = {
+        "chain_complete": True, "confirmed": True,
+        "step_evidence": [{"step": 1, "domain": "web", "evidence": {"delay_s": 3.1}},
+                          {"step": 2, "domain": "business_logic", "evidence": {"diff": "b1 vs b2"}}],
+        "steps": [
+            {"step": 1, "domain": "web_session", "action": "SQLi", "verified": True, "state": {"delay_s": 3.1}},
+            {"step": 2, "domain": "business_logic", "action": "IDOR", "verified": True, "state": {"diff": "b1 vs b2"}},
+        ],
+    }
+    f = build_finding("sqli_to_idor_chain", "AST-002", "RUN-2026-001", result)
+    payload = to_grc_json(f)
+    VALIDATOR.validate(payload)
+    # Blue can replay each step: evidence survives in verified_poc and in state.
+    assert payload["verified_poc"]["step_evidence"][1]["evidence"] == {"diff": "b1 vs b2"}
+    assert payload["chain_steps"][0]["state"] == {"delay_s": 3.1}
+    assert [s["domain"] for s in payload["chain_steps"]] == ["web", "business_logic"]

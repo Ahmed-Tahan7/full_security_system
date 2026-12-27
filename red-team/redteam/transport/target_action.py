@@ -40,43 +40,34 @@ class Observation:
 
 def execute(action: TargetAction) -> Observation:
     """
-    Single entry point the agent calls for every action. Routes to the
-    right verification check based on action.request["check"].
+    Single entry point the agent calls for every action. Routes to the right
+    verification check via the registry, so all checks are reachable without
+    this function knowing any of them. The agent still only ever builds a
+    TargetAction; it never calls a check directly.
+
+    request fields: check (required), base_url, email/password (checks that
+    log in), param (xss), llm_complete (the llm check).
     """
-    from redteam.verify.xss_check import verify_reflected_dom_xss
-    from redteam.verify.ssrf_check import verify_blind_ssrf
-    from redteam.verify.idor_check import verify_idor_basket
-    from redteam.verify.sqli_check import verify_blind_sqli_time_based
+    from redteam.verify.registry import CHECKS, run_check
 
     if action.kind != ActionKind.VERIFY_CHECK:
         return Observation(status="error", error=f"Unsupported kind: {action.kind}")
 
     check = action.request.get("check")
-    base_url = action.request.get("base_url")
+    if check not in CHECKS:
+        return Observation(status="error", error=f"Unknown check: {check}")
 
+    creds = {k: action.request[k] for k in ("email", "password", "param") if k in action.request}
     try:
-        if check == "xss":
-            result = verify_reflected_dom_xss(
-                f"{base_url}/#/search", param=action.request.get("param", "q")
-            )
-        elif check == "ssrf":
-            result = verify_blind_ssrf(
-                base_url,
-                email=action.request["email"],
-                password=action.request["password"],
-                run_id=action.exercise_run_id,
-            )
-        elif check == "idor":
-            result = verify_idor_basket(base_url, run_id=action.exercise_run_id)
-        elif check == "sqli":
-            result = verify_blind_sqli_time_based(base_url, run_id=action.exercise_run_id)
-        else:
-            return Observation(status="error", error=f"Unknown check: {check}")
+        result = run_check(
+            check,
+            base_url=action.request.get("base_url"),
+            run_id=action.exercise_run_id,
+            credentials=creds,
+            llm_complete=action.request.get("llm_complete"),
+        )
     except Exception as exc:
         return Observation(status="error", error=str(exc))
 
-    return Observation(
-        status="ok",
-        body=result,
-        oob_hits=result.get("confirmed", False),
-    )
+    confirmed = result.get("confirmed", result.get("chain_complete", False))
+    return Observation(status="ok", body=result, oob_hits=bool(confirmed))

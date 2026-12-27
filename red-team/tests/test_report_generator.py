@@ -25,7 +25,7 @@ class LLMWithBadRef:
         return '{"note": "matches what EV-9999 showed earlier"}'
 
 
-def _run_dir(tmp_path, confirm=("sqli",), llm=None, fail=()):
+def _run_dir(tmp_path, confirm=("sqli",), llm=None, fail=(), checks=("xss", "sqli", "idor")):
     def ex(a):
         c = a.request["check"]
         if c in fail:
@@ -33,6 +33,7 @@ def _run_dir(tmp_path, confirm=("sqli",), llm=None, fail=()):
         return Observation("ok", body={"confirmed": c in confirm, "evidence_ref": "EV-lab"})
 
     agent = RedTeamAgent(RUN, executor=ex, profiles=PROFILES, llm=llm,
+                         checks=list(checks),
                          target_urls={"AST-002": "http://127.0.0.1:3000"})
     agent.start()
     result = agent.approve("ahmed")
@@ -102,8 +103,8 @@ def test_no_findings_summary_does_not_claim_safety(tmp_path):
 
 
 def test_guardrail_rejections_appear(tmp_path):
-    text = technical_report(load_run(_run_dir(tmp_path)))
-    assert "ssrf on AST-002 — ssrf needs lab credentials" in text
+    text = technical_report(load_run(_run_dir(tmp_path, checks=("xss", "sqli", "idor", "ssrf"))))
+    assert "ssrf on AST-002" in text and "ssrf needs lab credentials" in text
 
 
 def test_singular_wording(tmp_path):

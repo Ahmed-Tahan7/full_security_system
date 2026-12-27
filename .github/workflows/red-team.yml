@@ -62,3 +62,4 @@ jobs:
           tests/test_agent_graph.py
           tests/test_cli.py
           tests/test_report_generator.py
+          tests/test_registry.py

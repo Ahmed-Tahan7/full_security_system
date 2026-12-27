@@ -24,6 +24,11 @@ def env(monkeypatch, tmp_path):
 
 
 def _run(grc_app, argv, answers=(), executor=None):
+    # Scope `run` to the classic three checks so plans stay deterministic in
+    # tests (the full registry is covered in test_registry.py); callers that
+    # pass their own --check are left as-is.
+    if argv and argv[0] == "run" and "--check" not in argv:
+        argv = argv + ["--check", "xss", "--check", "sqli", "--check", "idor"]
     out, replies = io.StringIO(), list(answers)
     code = main(argv, http=grc_app, executor=executor, ask=lambda prompt: replies.pop(0), out=out)
     return code, out.getvalue()

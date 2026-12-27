@@ -1,3 +1,4 @@
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -41,4 +42,9 @@ class CallbackListener:
 
     @property
     def callback_url(self) -> str:
-        return f"http://172.17.0.1:{self.port}"
+        # The address the target/browser calls back to. It must be reachable
+        # from wherever the browser runs: 127.0.0.1 when the agent runs on the
+        # host (default), or the Docker gateway (172.17.0.1) when it runs
+        # inside the lab network. Set CALLBACK_HOST to override.
+        host = os.getenv("CALLBACK_HOST", "127.0.0.1")
+        return f"http://{host}:{self.port}"

@@ -51,6 +51,9 @@ class ScriptedLLM:
 def _agent(executor=None, **kw):
     kw.setdefault("profiles", PROFILES)
     kw.setdefault("target_urls", URLS)
+    # Pin the classic four checks so plans stay deterministic; the full
+    # registry is exercised in test_registry.py and the live lab run.
+    kw.setdefault("checks", ["xss", "sqli", "idor", "ssrf"])
     return RedTeamAgent(RUN, executor=executor or FakeExecutor(), **kw)
 
 
