@@ -1,4 +1,5 @@
 # Red Team platform (CNC 418)
+langgraph>=1.0          # A1 agent loop (approval gate via interrupt)
 httpx>=0.28            # B1 transport client
 playwright>=1.40       # B1 browser driver; run `playwright install chromium` after
 jsonschema>=4.18       # A4 schema validation (Draft 2020-12)

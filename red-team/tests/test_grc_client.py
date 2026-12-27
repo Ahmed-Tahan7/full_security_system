@@ -10,9 +10,6 @@ A3 GRC client tests, in two layers:
    app can't easily simulate.
 """
 import json
-import os
-import sys
-import uuid
 from dataclasses import replace
 from pathlib import Path
 
@@ -25,8 +22,7 @@ from redteam.integration.grc_client import (
 )
 from redteam.report.finding import Finding, build_finding
 
-GRC_ROOT = Path(__file__).resolve().parents[2] / "grc"
-RED, BLUE = "red-token-test", "blue-token-test"
+from conftest import BLUE_TOKEN as BLUE, RED_TOKEN as RED
 PROFILES = json.loads(
     (Path(__file__).resolve().parents[1] / "contracts" / "mock" / "valid" / "asset_profiles.json").read_text()
 )
@@ -38,25 +34,6 @@ def _confirmed(asset="AST-002", **poc):
 
 
 # ===================================================== 1. against real GRC
-
-@pytest.fixture(scope="module")
-def grc_app(tmp_path_factory):
-    pytest.importorskip("fastapi")
-    pytest.importorskip("sqlalchemy")
-    if not GRC_ROOT.exists():
-        pytest.skip("grc/ not present alongside red-team/")
-    if "app.main" in sys.modules:
-        pytest.skip("GRC app already imported with another config")
-    db = tmp_path_factory.mktemp("grc") / "grc.db"
-    os.environ["DATABASE_URL"] = f"sqlite:///{db.as_posix()}"
-    os.environ["SERVICE_TOKENS"] = f"grc:grc-token-test,red:{RED},blue:{BLUE}"
-    os.environ["SEED_ON_STARTUP"] = "1"
-    sys.path.insert(0, str(GRC_ROOT))
-    from fastapi.testclient import TestClient
-    from app.main import app
-    with TestClient(app) as http:
-        yield http
-
 
 @pytest.fixture
 def grc(grc_app):
