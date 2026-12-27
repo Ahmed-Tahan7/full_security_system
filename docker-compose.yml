@@ -1,0 +1,52 @@
+# Full purple-team stack: GRC (hub) + Red lab + Blue dashboard on one network.
+#
+#   cp .env.example .env            # set the four service tokens
+#   docker compose up -d --build    # GRC :8000, Juice Shop :3000, Blue :8501
+#   docker compose --profile llm up -d ollama   # + local model for Red's LLM check
+#   python scripts/integration_smoke.py         # cross-team flow + correlation check
+#
+# GRC is the only integration point: Red posts findings (red token), Blue posts
+# incidents (blue token), both tagged with the same EXERCISE_RUN_ID so a finding
+# and an incident line up in GRC's register. The Red *agent* is a host CLI
+# (see red-team/README.md) that talks to GRC at 127.0.0.1:8000. Everything binds
+# to 127.0.0.1 only.
+services:
+  grc:                               # the hub: asset register, findings, incidents, risk
+    build: ./grc
+    environment:
+      DATABASE_URL: sqlite:////data/grc.db
+      SERVICE_TOKENS: "grc:${GRC_TOKEN_GRC:?set tokens in .env},red:${GRC_TOKEN_RED:?},blue:${GRC_TOKEN_BLUE:?},ciso:${GRC_TOKEN_CISO:?}"
+      SEED_ON_STARTUP: "1"
+    volumes: ["grc-data:/data"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 12
+
+  juice-shop:                        # Red's web target (AST-002)
+    image: bkimminich/juice-shop:v17.1.1
+    ports: ["127.0.0.1:3000:3000"]
+
+  blue:                              # Blue detection + dashboard, posting incidents to the real GRC
+    build: ./blue-team
+    depends_on:
+      grc: {condition: service_healthy}
+    environment:
+      GRC_URL: http://grc:8000       # the real GRC, not Blue's bundled mock
+      GRC_TOKEN: ${GRC_TOKEN_BLUE:?}
+      EXERCISE_RUN_ID: ${EXERCISE_RUN_ID:-}   # match Red's --run-id to correlate
+      SIMULATE_ALL: "1"              # lab machines aren't here, so responses are simulated
+      LLM_URL: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8501:8501"]
+
+  ollama:                            # local model for Red's LLM check (optional)
+    image: ollama/ollama:0.5.7
+    profiles: ["llm"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama-models:/root/.ollama"]
+
+volumes:
+  grc-data:
+  ollama-models:
