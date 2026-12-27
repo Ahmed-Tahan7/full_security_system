@@ -129,6 +129,28 @@ def test_red_run_from_plan_to_grc_and_retest(sign_in, lab):
     assert after["exploit_status"] == "disproved" and after["version"] == 2
 
 
+def test_autonomous_run_needs_no_approval(sign_in, lab):
+    c = sign_in("red")
+    r = c.post("/api/red/runs", json={"run_id": "RUN-2026-040", "checks": ["sqli"],
+                                      "targets": "AST-002=http://127.0.0.1:3000", "auto": True})
+    assert r.status_code == 200, r.text
+    job = wait(c, "completed", "error")  # no approve call in between
+    assert job["status"] == "completed", job["message"]
+    assert lab.calls == ["sqli"]
+    detail = c.get("/api/red/runs/RUN-2026-040").json()
+    assert detail["summary"]["approver"] == "autonomous-agent"
+    found = [f for f in c.get("/api/grc/findings").json() if f["exercise_run_id"] == "RUN-2026-040"]
+    assert len(found) == 1 and found[0]["exploit_status"] == "confirmed"
+
+
+def test_autonomous_still_refuses_a_target_outside_the_lab(sign_in, lab):
+    c = sign_in("red")
+    c.post("/api/red/runs", json={"run_id": "RUN-2026-041", "checks": ["sqli"],
+                                  "targets": "AST-002=http://example.com", "auto": True})
+    job = wait(c, "rejected", "completed", "error")
+    assert job["status"] == "rejected" and lab.calls == []  # the allowlist drops it before anything runs
+
+
 def test_a_run_id_that_grc_already_knows_is_not_suggested(sign_in, grc):
     from console.tests.conftest import TOKENS
     c = sign_in("red")

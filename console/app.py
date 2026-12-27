@@ -72,6 +72,7 @@ class RunRequest(BaseModel):
     targets: str = ""
     use_llm: bool = False
     post: bool = True
+    auto: bool = False  # autonomous: approve the whole plan with no person
     max_steps: int = Field(default=10, ge=1, le=50)
     max_seconds: float = Field(default=600, ge=10, le=3600)
 
@@ -284,7 +285,7 @@ def create_app(*, grc_transport=None, blue_transport=None, red=None) -> FastAPI:
     @app.post("/api/red/runs")
     def red_start(body: RunRequest, _: dict = Depends(needs("red")), side=Depends(red_side)):
         return attempt(side.start, body.run_id, body.checks, body.targets, body.use_llm, body.post,
-                       body.max_steps, body.max_seconds)
+                       body.max_steps, body.max_seconds, body.auto)
 
     @app.post("/api/red/job/approve")
     def red_approve(body: Approval, session: dict = Depends(needs("red")), side=Depends(red_side)):

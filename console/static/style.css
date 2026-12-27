@@ -90,6 +90,28 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1rem;m
 .todo li{display:grid;grid-template-columns:.6rem minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--line)}
 .todo li:last-child{border:0}
 
+/* charts */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));gap:1.6rem}
+.chart{display:grid;gap:.7rem;align-content:start}
+.chart h3{font-size:.95rem}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.dot{width:.7rem;height:.7rem;border-radius:2px;flex:none}
+.bars{display:grid;gap:.45rem}
+.bar-row{display:grid;grid-template-columns:6.5rem minmax(0,1fr) 2.2rem;gap:.6rem;align-items:center}
+.bar-row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{display:flex;width:100%;height:1.15rem;border-radius:4px;overflow:hidden;background:var(--hover);min-width:2px}
+.seg{height:100%;min-width:0}.seg.wide{flex:none;border-radius:4px}
+.bar2{display:grid;gap:.25rem}
+.bar2-lab{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
+.bar2-lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar2-lab b{font-weight:650;flex:none;font-variant-numeric:tabular-nums}
+.gauge{width:8.5rem;aspect-ratio:1;border-radius:50%;margin:.2rem auto 0;background:conic-gradient(var(--blue) calc(var(--pct)*1%),var(--line) 0);display:grid;place-items:center}
+.gauge-hole{background:var(--sheet);width:72%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;gap:.05rem}
+.gauge-hole b{font-size:1.55rem;line-height:1;font-weight:650}
+.numbers summary{font-weight:500}
+.launch{display:grid;gap:.75rem}.launch .field{max-width:34rem}
+
 /* exercise: red on the left, blue on the right, the shared asset between them */
 .meet{display:grid;grid-template-columns:minmax(0,1fr) 13rem minmax(0,1fr)}
 .meet>div{padding:.8rem 1rem;border-bottom:1px solid var(--line)}

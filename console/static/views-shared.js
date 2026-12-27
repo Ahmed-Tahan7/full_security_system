@@ -1,11 +1,71 @@
 // Overview, and the exercise page where Red's findings meet Blue's incidents.
-import {ACTION, act, api, count, dialog, empty, facts, h, head, key, live, mono, sentence, sheet, short, span, table, tag, textDialog, when} from './ui.js';
+import {ACTION, act, api, count, dialog, empty, facts, h, head, key, live, mono, refresh, sentence, sheet, short, span, table, tag, textDialog, toast, when} from './ui.js';
+import {gauge, heatBars, stacked} from './charts.js';
 
 const soft = p => p.catch(e => ({failed: e.message}));
 const list = x => Array.isArray(x) ? x : [];
+const ACTIVE = new Set(['planning', 'awaiting_approval', 'running', 'stopping']);
+const RED_STATE = {planning: 'Planning the attack', awaiting_approval: 'Waiting for approval', running: 'Attacking', stopping: 'Stopping'};
+
+// Start an attack the agent runs on its own: it plans, runs and reports with no approval step.
+async function launchAttack(url, useLlm) {
+  const o = await api('red/options');
+  const targets = url.includes('=') ? url : `AST-002=${url}`;
+  await api('red/runs', {body: {run_id: o.suggested_run_id, targets, checks: [], use_llm: useLlm,
+    post: true, auto: true, max_steps: 32, max_seconds: 600}});
+  toast(`Autonomous run ${o.suggested_run_id} started`);
+  refresh();
+}
+
+function launcher(d, defaultUrl) {
+  const job = d.job;
+  if (job && ACTIVE.has(job.status)) {
+    const m = job.metrics || {};
+    return sheet('Attack in progress', h('div', {class: 'row spread'},
+        h('h2', null, job.run_id), tag(job.status, RED_STATE[job.status])),
+      job.status === 'awaiting_approval'
+        ? h('p', null, `A plan of ${job.plan} actions needs approval. `, h('a', {href: '#red'}, 'Review it on the Attack runs page.'))
+        : h('p', {class: 'soft'}, 'The agent is driving this on its own. '),
+      m.actions_executed != null && facts({'Actions run': m.actions_executed, Confirmed: m.confirmed_findings, 'Not confirmed': m.inconclusive}),
+      job.status === 'running' && h('div', {class: 'row'},
+        act('Stop after this action', 'red', async () => { await api('red/job/stop', {method: 'POST'}); refresh(); }),
+        h('a', {class: 'button', href: '#red'}, 'Watch the live log')));
+  }
+  const url = h('input', {type: 'url', value: defaultUrl, placeholder: 'http://127.0.0.1:3000', 'aria-label': 'Target website'});
+  const llm = h('input', {type: 'checkbox'});
+  return sheet('Launch an attack',
+    h('p', {class: 'soft'}, 'Point the Red agent at a lab website. It plans and runs the attack on its own — no approval step — then Blue detects it and GRC turns it into risk. Only lab addresses are allowed.'),
+    h('div', {class: 'launch'},
+      h('label', {class: 'field'}, 'Target website', url,
+        h('small', null, 'Attacked as asset AST-002. Default is the lab target from RED_TARGET_URLS.')),
+      h('label', {class: 'tick'}, llm, 'Let the AI model plan the attacks (slower; unticked uses the fixed rules, which cover more)'),
+      h('div', {class: 'row'}, act('Launch autonomous attack', 'red', async () => {
+        if (!url.value.trim()) throw new Error('Enter the lab website address');
+        await launchAttack(url.value.trim(), llm.checked);
+      }, {class: 'main'}),
+      h('a', {class: 'button', href: '#red'}, 'Plan a run with approval instead'))));
+}
+
+function analytics(d) {
+  const F = list(d.findings).filter(x => x.exploit_status === 'confirmed');
+  const seenIds = new Set(list(d.incidents).flatMap(i => i.related_finding_ids || []));
+  const byAsset = {};
+  F.forEach(f => { const a = (byAsset[f.target_asset] ??= {seen: 0, missed: 0}); seenIds.has(f.finding_id) ? a.seen++ : a.missed++; });
+  const coverage = Object.entries(byAsset).sort().map(([asset, v]) => ({label: asset,
+    segs: [{name: 'Seen by Blue', value: v.seen, color: 'var(--blue)'}, {name: 'Missed', value: v.missed, color: 'var(--soft)'}]}));
+  const risks = list(d.risks).map(r => ({label: `${r.asset_id} · ${r.stride_category}`, value: r.residual_score}))
+    .sort((a, b) => b.value - a.value).slice(0, 7);
+  if (d.grcDown) return sheet('Analytics', empty('GRC is off, so there is nothing to chart yet.'));
+  if (!F.length && !risks.length) return sheet('Analytics', empty('No findings or risks yet. Launch an attack above to fill this in.'));
+  return sheet('Analytics', h('div', {class: 'charts'},
+    gauge(F.filter(f => seenIds.has(f.finding_id)).length, F.length, 'confirmed findings detected by Blue'),
+    stacked('Detection coverage by asset', coverage,
+      [{name: 'Seen by Blue', color: 'var(--blue)'}, {name: 'Missed', color: 'var(--soft)'}]),
+    heatBars('Residual risk by asset', risks, 25, 'Residual (0–25)')));
+}
 
 export function overview() {
-  return [head('Overview', 'What is running, and what is waiting for a person.'), live(async () => {
+  return [head('Overview', 'Start an attack, then watch all three teams in one place.'), live(async () => {
     const [status, findings, incidents, risks, treatments, breaches, maps, models, quarantine, blue, job] = await Promise.all(
       ['status', 'grc/findings', 'grc/incidents', 'grc/risks', 'grc/treatments', 'grc/breaches', 'grc/mappings?status=pending_review',
         'grc/ai-models', 'grc/quarantine', 'blue/state', 'red/job'].map(p => soft(api(p))));
@@ -13,7 +73,8 @@ export function overview() {
     const late = list(breaches).map(({id, regime, asset_id, status, signed_by, due_at}) => ({id, regime, asset_id, status, signed_by, due_at}));
     const actions = list(blue.incidents).flatMap(i => i.actions.filter(a => a.can_decide).map(a => ({kind: a.kind, target: a.target, case: i.case_id})));
     return {status, findings, incidents, risks, treatments, late, maps: list(maps).length, models, quarantine: list(quarantine).length,
-      actions, job: job.job && {status: job.job.status, run_id: job.job.run_id, plan: job.job.plan.length}, grcDown: findings.failed};
+      actions, job: job.job && {status: job.job.status, run_id: job.job.run_id, plan: job.job.plan.length, metrics: job.job.metrics},
+      grcDown: findings.failed};
   }, d => {
     const todo = [];
     const add = (team, text, href, label) => todo.push(h('li', null, key(team), h('span', null, text), h('a', {href}, label)));
@@ -28,13 +89,16 @@ export function overview() {
     if (d.maps) add('grc', `${count(d.maps, 'clause mapping')} waiting for review`, '#compliance', 'Review');
     if (d.quarantine) add('grc', `${count(d.quarantine, 'record')} in quarantine: unknown asset`, '#audit', 'Look');
     const f = list(d.findings), figure = (n, label) => h('div', null, h('b', null, d.grcDown ? '-' : n), h('span', {class: 'soft'}, label));
+    const target = list(d.status.parts).find(p => p.team === 'red' && p.name.startsWith('Target'));
     return [
       sheet(null, h('div', {class: 'parts'}, list(d.status.parts).map(p => h('div', null, key(p.team), h('span', null, p.name),
         h('strong', {class: p.ok ? 'good' : p.optional ? 'soft' : 'bad'}, p.ok ? 'running' : 'off')))),
       list(d.status.parts).filter(p => !p.ok && !p.optional).map(p => h('p', {class: 'small soft'}, `${p.name}: `, mono(p.hint)))),
+      launcher(d, target ? target.where : 'http://127.0.0.1:3000'),
       h('div', {class: 'figures'}, figure(f.filter(x => x.exploit_status === 'confirmed').length, 'confirmed findings'),
         figure(list(d.incidents).length, 'incidents'), figure(list(d.risks).filter(r => r.residual_score >= 15).length, 'risks scored 15 or more'),
         figure(d.late.filter(b => b.status === 'overdue').length, 'overdue breach notices')),
+      analytics(d),
       sheet('Waiting for a person', todo.length ? h('ul', {class: 'todo'}, todo) : empty('Nothing is waiting.')),
     ];
   })];

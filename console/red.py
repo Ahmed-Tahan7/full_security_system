@@ -148,7 +148,7 @@ class RedRuns:
         threading.Thread(target=guarded, daemon=True).start()
 
     def start(self, run_id: str, checks: list[str], targets: str, use_llm: bool, post: bool,
-              max_steps: int, max_seconds: float) -> None:
+              max_steps: int, max_seconds: float, auto: bool = False) -> None:
         if not RUN_ID.fullmatch(run_id):
             raise RedError("The run ID must look like RUN-2026-001")
         if (self.runs_dir / run_id).exists():
@@ -169,12 +169,18 @@ class RedRuns:
             pending = agent.start()
             job |= {"plan": pending.get("plan", []), "excluded": pending.get("excluded", []),
                     "planner": pending.get("planner")}
-            if job["plan"]:
-                job["status"] = "awaiting_approval"
-            else:
+            if not job["plan"]:
                 agent.reject("console", "empty plan")
                 job["message"] = "The plan is empty: no check fits a target that has a URL."
                 job["status"] = "rejected"
+            elif auto:
+                # Autonomous: approve the whole plan with no person. The lab allowlist,
+                # budgets and stop button still apply; fixed checks still decide verdicts.
+                job["approver"] = "autonomous-agent"
+                job["status"] = "running"
+                self._run_job(job, "autonomous-agent", [a["id"] for a in job["plan"]])
+            else:
+                job["status"] = "awaiting_approval"
 
         self._in_background(plan, job)
 
@@ -186,19 +192,20 @@ class RedRuns:
             raise RedError("Choose at least one action from the plan")
         job = self._move("awaiting_approval", "running")
         job["approver"] = approver.strip()
+        self._in_background(lambda j: self._run_job(j, approver.strip(), action_ids), job)
 
-        def run(job):
-            result = job["agent"].approve(approver.strip(), action_ids)
-            out_dir = self.runs_dir / job["run_id"]
-            _write_evidence(job["agent"], job["grc"] if job["post"] else None, result, out_dir)
-            try:
-                write_reports(out_dir)
-            except TraceabilityError as exc:  # the evidence is saved either way
-                job["message"] = f"Reports not written, the traceability check failed: {exc}"
-            job |= {"metrics": result.get("metrics", {}), "posts": result.get("posts", [])}
-            job["status"] = result.get("status", "completed")
-
-        self._in_background(run, job)
+    def _run_job(self, job: dict, approver: str, action_ids: list[str]) -> None:
+        """Execute an approved plan, write evidence and reports, record the result.
+        Used both by a person's approval and by the autonomous path."""
+        result = job["agent"].approve(approver, action_ids)
+        out_dir = self.runs_dir / job["run_id"]
+        _write_evidence(job["agent"], job["grc"] if job["post"] else None, result, out_dir)
+        try:
+            write_reports(out_dir)
+        except TraceabilityError as exc:  # the evidence is saved either way
+            job["message"] = f"Reports not written, the traceability check failed: {exc}"
+        job |= {"metrics": result.get("metrics", {}), "posts": result.get("posts", [])}
+        job["status"] = result.get("status", "completed")
 
     def reject(self, approver: str) -> None:
         job = self._move("awaiting_approval", "rejected")

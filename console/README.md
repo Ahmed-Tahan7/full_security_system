@@ -4,7 +4,7 @@ One GUI for the whole project, at http://127.0.0.1:8080.
 
 | Page | What you do there |
 |---|---|
-| Overview | See what is running and everything that waits for a person |
+| Overview | Launch an autonomous attack by its website link, watch all three teams, and read the analytics (detection coverage, residual risk) |
 | Exercises | For one run ID, see which of Red's findings Blue saw, how fast, and which it missed |
 | Attack runs | Plan a Red run, approve it, watch it, stop it, read the reports, retest |
 | Detection and response | Read Blue's incidents, approve, reject or undo actions, send incidents to GRC |
@@ -62,7 +62,9 @@ Then `live_actions` in `blue-team/config.yaml` applies, and approved actions are
 ## Safety
 
 - It listens on 127.0.0.1 only. Do not publish it: it can start attacks and disable accounts.
-- Red keeps its own limits: the target allowlist, a named approval, step and time budgets.
+- Red keeps its own limits even on the Overview's autonomous launch: the lab allowlist, step
+  and time budgets, the stop button, and fixed checks (not the model) deciding what is proven.
+  Only the approval step is skipped; the full-cycle version is `python -m autonomous`.
 - A run ID with saved evidence is never overwritten.
 - Restarting the console ends all sessions and forgets a plan that was not approved yet.
 
