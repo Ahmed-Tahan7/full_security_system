@@ -5,14 +5,16 @@ on:
     paths:
       - "red-team/**"
       - "grc/contracts/**"
-      - "grc/app/schemas_events.py"
+      - "grc/app/**"
+      - "grc/requirements.txt"
       - ".github/workflows/red-team.yml"
   push:
     branches: [main]
     paths:
       - "red-team/**"
       - "grc/contracts/**"
-      - "grc/app/schemas_events.py"
+      - "grc/app/**"
+      - "grc/requirements.txt"
       - ".github/workflows/red-team.yml"
 
 jobs:
@@ -41,8 +43,12 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: red-team/requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: |
+            red-team/requirements.txt
+            grc/requirements.txt
+      # GRC deps too: test_grc_client.py runs against the real GRC app
+      # (in-process, SQLite). Without them those tests would skip.
+      - run: pip install -r requirements.txt -r ../grc/requirements.txt
       - name: pytest (offline)
         run: >
           python -m pytest -q
@@ -51,3 +57,4 @@ jobs:
           tests/test_json_exporter.py
           tests/test_sarif_exporter.py
           tests/test_chain_steps.py
+          tests/test_grc_client.py
