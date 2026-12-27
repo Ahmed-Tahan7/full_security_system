@@ -58,3 +58,4 @@ jobs:
           tests/test_sarif_exporter.py
           tests/test_chain_steps.py
           tests/test_grc_client.py
+          tests/test_agent_state.py
