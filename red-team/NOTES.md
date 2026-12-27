@@ -1,6 +1,6 @@
 # Notes
 
-## LLM domain (B3) — blocked, not broken
+## LLM domain (B3)
 Juice Shop's chatbot UI does not appear when its LLM backend
 (http://localhost:11434/v1, i.e. Ollama) is unreachable — confirmed via
 container logs at startup:
@@ -10,4 +10,5 @@ container logs at startup:
 To test LLM/prompt-injection checks, Ollama needs to be running and
 reachable from the Juice Shop container (e.g. via docker-compose with a
 shared network, or OLLAMA_HOST pointed at the host's Docker gateway).
-Not set up yet — left for whoever picks up the LLM domain (B3).
+Current state: `llm_prompt_injection` attacks the local model directly and does not use Juice
+Shop's chatbot. Connecting that chatbot to Ollama is still open.

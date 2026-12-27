@@ -7,7 +7,7 @@ from redteam.transport.allowlist import check_allowed
 from redteam.verify.callback_listener import CallbackListener
 
 
-def verify_reflected_dom_xss(target_url: str, param: str, timeout_ms: int = 5000) -> dict:
+def verify_reflected_dom_xss(target_url: str, param: str, timeout_ms: int = 20000) -> dict:
     """
     Confirms XSS only if a callback carrying a unique token actually reaches
     our listener — never on the page just "looking" exploitable.

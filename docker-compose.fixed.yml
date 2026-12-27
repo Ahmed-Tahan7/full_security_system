@@ -1,0 +1,8 @@
+# Juice Shop with the SQL injection in its login fixed, to show a retest:
+#   docker compose -f docker-compose.yml -f docker-compose.fixed.yml up -d --build --no-deps juice-shop
+# Back to the weak version for the next exercise:
+#   docker compose up -d --no-deps juice-shop
+services:
+  juice-shop:
+    image: juice-shop-fixed
+    build: ./fixes/juice-shop-login

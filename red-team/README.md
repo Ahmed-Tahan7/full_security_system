@@ -1,8 +1,8 @@
 # Track B — Red Team Transport & Verification
 
 ## Summary
-31 verification checks covering full OWASP Top 10, built and tested
-against a live Docker lab (OWASP Juice Shop). 41 passing pytest tests.
+32 checks (31 on web applications and one on an AI model), built and tested against a live
+Docker lab (OWASP Juice Shop). 197 pytest tests; those that attack need the lab running.
 
 ## Bridge to Track A (Agent)
 - `redteam/transport/target_action.py` — TargetAction interface the

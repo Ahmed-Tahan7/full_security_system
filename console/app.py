@@ -255,8 +255,15 @@ def create_app(*, grc_transport=None, blue_transport=None, red=None) -> FastAPI:
         return {"ok": True} if result is None else result
 
     @app.get("/api/red/options")
-    def red_options(_: dict = Depends(signed_in), side=Depends(red_side)):
-        return side.options()
+    async def red_options(_: dict = Depends(signed_in), side=Depends(red_side)):
+        used = set()  # a run ID that GRC already knows would mix two exercises
+        for kind in ("findings", "incidents"):
+            try:
+                reply = await grc.get(f"/api/v1/{kind}", headers={"Authorization": f"Bearer {tokens['grc']}"}, timeout=5)
+                used |= {row["exercise_run_id"] for row in reply.raise_for_status().json()}
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                pass  # GRC is off: Red's own folder still counts
+        return side.options(used)
 
     @app.get("/api/red/job")
     def red_job(_: dict = Depends(signed_in), side=Depends(red_side)):

@@ -1,0 +1,46 @@
+name: tests
+
+# Everything that needs no lab. red-team.yml tests the Red agent and the shared contracts.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: grc, folder: grc, tests: ".", needs: -r grc/requirements.txt -r grc/contracts/requirements.txt}
+          - {part: blue, folder: blue-team, tests: tests, needs: -r blue-team/requirements.txt}
+          # The console tests use the real GRC app, Blue API and Red agent.
+          - {part: console, folder: ., tests: console, needs: -r console/requirements.txt -r grc/requirements.txt -r red-team/requirements.txt -r blue-team/requirements.txt}
+    name: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip, cache-dependency-path: "**/requirements.txt"}
+      - run: pip install pytest ${{ matrix.needs }}
+      - run: python -m pytest -q ${{ matrix.tests }}
+        working-directory: ${{ matrix.folder }}
+
+  sensor-and-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: node --test web-sensor/
+      - name: Compose files are valid
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose -f docker-compose.yml -f docker-compose.fixed.yml config -q
+          docker compose --profile llm -f docker-compose.yml -f docker-compose.gpu.yml config -q
+      - name: The login fix still applies to Juice Shop
+        run: docker build fixes/juice-shop-login

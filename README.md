@@ -35,6 +35,20 @@ docker compose up -d --build    # GRC :8000, Juice Shop :3000, Blue :8501 (API :
 python scripts/integration_smoke.py          # real attack, detection and link
 ```
 
+## Fix a weakness and prove it
+After a run, start Juice Shop with its login fixed. Then retest the SQL injection (CWE-89) and the
+error leak (CWE-209) from the console, under Attack runs. GRC marks both as disproved:
+```
+docker compose -f docker-compose.yml -f docker-compose.fixed.yml up -d --build --no-deps juice-shop
+docker compose up -d --no-deps juice-shop    # back to the weak version
+```
+
+## Back up
+```
+python scripts/backup.py                     # GRC, Blue and Red's evidence, to backups/
+python scripts/backup.py restore <folder>    # puts GRC and Blue back
+```
+
 ## Local AI model (optional)
 One model, `llama3.1` in Ollama, serves all three parts. Nothing leaves the computer.
 

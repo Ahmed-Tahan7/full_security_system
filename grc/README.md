@@ -50,8 +50,8 @@ content -> 409 and the stored state is kept. Every event is written to the appen
 `ingest_log` table. Payloads are validated by `app/schemas_events.py`, which mirrors the JSON
 Schemas in the `capstone-contracts` repo (keep both in sync).
 
-Not done yet (next steps): the risk engine that reads these tables (a verified finding raises
-likelihood, an unverified one does not; `closed` needs a human-approved retest).
+The risk engine (`app/risk_engine.py`) reads these tables: only a confirmed finding raises the
+likelihood. The residual risk goes down only when a person closes a treatment with retest evidence.
 
 ## Decision features
 Full GRC API: `docs/openapi.json` (generated from the code) or `/docs` on a running server.
@@ -75,4 +75,5 @@ With the server running (`SERVICE_TOKENS` set the same in both windows):
 python -m scripts.demo_data        # synthetic attack and incident; samples in demo_output/
 python -m scripts.evaluate_mapping # dev split of data/mapping_reference*.csv
 ```
-The mapping model is off by default. Set `MAPPING_LLM=ollama` and `OLLAMA_MODEL=qwen2.5:3b` to use it.
+The mapping model is off by default. Set `MAPPING_LLM=ollama` and
+`OLLAMA_MODEL` (for example `qwen2.5:3b`) to use it. In the full stack, `.env` in the project root sets both.

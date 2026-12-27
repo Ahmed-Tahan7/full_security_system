@@ -7,7 +7,7 @@ from redteam.transport.allowlist import check_allowed
 from redteam.verify.callback_listener import CallbackListener
 
 
-def verify_dom_based_xss_via_hash(base_url: str, timeout_ms: int = 5000) -> dict:
+def verify_dom_based_xss_via_hash(base_url: str, timeout_ms: int = 20000) -> dict:
     """
     Confirms DOM-based XSS specifically via the URL hash fragment
     (location.hash), which the browser never sends to the server at all —

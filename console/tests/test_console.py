@@ -129,6 +129,17 @@ def test_red_run_from_plan_to_grc_and_retest(sign_in, lab):
     assert after["exploit_status"] == "disproved" and after["version"] == 2
 
 
+def test_a_run_id_that_grc_already_knows_is_not_suggested(sign_in, grc):
+    from console.tests.conftest import TOKENS
+    c = sign_in("red")
+    for run_id in ("RUN-2026-001", "RUN-2026-800"):  # the first is EXERCISE_RUN_ID
+        grc.post("/api/v1/findings", headers={"Authorization": f"Bearer {TOKENS['red']}"}, json={
+            "finding_id": str(uuid.uuid4()), "exercise_run_id": run_id, "target_asset": "AST-001", "cwe_id": "CWE-89",
+            "stride_category": "Tampering", "mitre_technique_id": "T1190", "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+            "exploit_status": "confirmed", "verified_poc": {"x": 1}, "version": 1, "timestamp": "2026-12-27T04:00:00Z"}).raise_for_status()
+    assert c.get("/api/red/options").json()["suggested_run_id"] == "RUN-2026-801"
+
+
 def test_red_refuses_bad_requests(sign_in, lab):
     c = sign_in("red")
     assert c.post("/api/red/runs", json={"run_id": "../../x"}).status_code == 409

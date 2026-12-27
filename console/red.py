@@ -51,10 +51,10 @@ class RedRuns:
 
     # ------------------------------------------------------------ what exists
 
-    def options(self) -> dict:
+    def options(self, used_in_grc: set[str] = frozenset()) -> dict:
         year = datetime.now(timezone.utc).year
         shared = os.getenv("EXERCISE_RUN_ID", "")
-        used = {p.name for p in self.runs_dir.glob("RUN-*")}
+        used = {p.name for p in self.runs_dir.glob("RUN-*")} | set(used_in_grc)
         numbers = [int(n[-3:]) for n in used if n.startswith(f"RUN-{year}-") and RUN_ID.fullmatch(n)]
         following = f"RUN-{year}-{min(max(numbers, default=0) + 1, 999):03d}"
         return {
