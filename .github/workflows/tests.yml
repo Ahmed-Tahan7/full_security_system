@@ -20,6 +20,8 @@ jobs:
           - {part: blue, folder: blue-team, tests: tests, needs: -r blue-team/requirements.txt}
           # The console tests use the real GRC app, Blue API and Red agent.
           - {part: console, folder: ., tests: console, needs: -r console/requirements.txt -r grc/requirements.txt -r red-team/requirements.txt -r blue-team/requirements.txt}
+          # The autonomous orchestrator tests mock GRC/Blue and the subprocesses; only pytest is needed.
+          - {part: autonomous, folder: ., tests: autonomous, needs: ""}
     name: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4

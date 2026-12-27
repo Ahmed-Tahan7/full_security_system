@@ -102,7 +102,7 @@ def cmd_hello(grc: GRCClient, run_id: str, out: TextIO) -> int:
 
 
 def cmd_run(agent: RedTeamAgent, grc: Optional[GRCClient], out_dir: Path, approver: Optional[str],
-            ask: Callable[[str], str], out: TextIO) -> int:
+            ask: Callable[[str], str], out: TextIO, auto: bool = False) -> int:
     pending = agent.start()
     if pending.get("status") != "awaiting_approval":
         print(f"run ended before approval: {pending.get('status')}", file=out)
@@ -119,13 +119,18 @@ def cmd_run(agent: RedTeamAgent, grc: Optional[GRCClient], out_dir: Path, approv
         agent.reject(approver or "cli", "empty plan")
         return 1
 
-    approver = approver or ask("Approver name: ").strip()
-    answer = ask("Approve [a]ll, a list like A1,A3, or [r]eject: ").strip()
-    if answer.lower() in ("r", "reject", ""):
-        agent.reject(approver or "unknown", "rejected at CLI")
-        print("rejected; nothing was run", file=out)
-        return 1
-    ids = "all" if answer.lower() in ("a", "all") else [x.strip() for x in answer.split(",")]
+    if auto:
+        approver = approver or "autonomous-agent"
+        ids = "all"
+        print(f"autonomous: {approver} approves all {len(pending['plan'])} actions (no prompt)", file=out)
+    else:
+        approver = approver or ask("Approver name: ").strip()
+        answer = ask("Approve [a]ll, a list like A1,A3, or [r]eject: ").strip()
+        if answer.lower() in ("r", "reject", ""):
+            agent.reject(approver or "unknown", "rejected at CLI")
+            print("rejected; nothing was run", file=out)
+            return 1
+        ids = "all" if answer.lower() in ("a", "all") else [x.strip() for x in answer.split(",")]
 
     print("running... Ctrl+C stops after the current action", file=out)
     result: dict = {}
@@ -266,6 +271,9 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
     r.add_argument("--run-id", type=run_id_arg, required=True, help="RUN-YYYY-NNN")
     r.add_argument("--target", action="append", help="AST-NNN=url (repeatable); default RED_TARGET_URLS")
     r.add_argument("--approver", help="name recorded on the approval")
+    r.add_argument("--auto", action="store_true",
+                   help="autonomous: approve the whole plan with no prompt (actor: autonomous-agent). "
+                        "The lab allowlist, step/time budgets and stop button still apply.")
     r.add_argument("--check", action="append", help="restrict to these checks (repeatable); default all")
     r.add_argument("--no-llm", action="store_true", help="deterministic planner, no Ollama")
     r.add_argument("--no-post", action="store_true", help="don't post findings to GRC")
@@ -310,7 +318,7 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
             credentials=creds, checks=args.check, max_steps=args.max_steps, max_seconds=args.max_seconds,
         )
         out_dir = args.out or RED_ROOT / "runs" / args.run_id
-        return cmd_run(agent, None if args.no_post else grc, out_dir, args.approver, ask, out)
+        return cmd_run(agent, None if args.no_post else grc, out_dir, args.approver, ask, out, auto=args.auto)
     except GRCError as exc:
         hint = {GRCAuthError: " (check GRC_RED_TOKEN matches the red: token GRC was started with)",
                 GRCUnavailableError: f" (is GRC running at {os.getenv('GRC_BASE_URL', DEFAULT_BASE_URL)}?)"}
