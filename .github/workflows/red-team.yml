@@ -60,3 +60,4 @@ jobs:
           tests/test_grc_client.py
           tests/test_agent_state.py
           tests/test_agent_graph.py
+          tests/test_cli.py

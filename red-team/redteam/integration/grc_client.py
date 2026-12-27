@@ -108,6 +108,7 @@ class GRCClient:
     ):
         if not token:
             raise ValueError("GRC red service-account token is required")
+        self._owns_http = http is None
         self._http = http or httpx.Client(base_url=base_url, timeout=timeout)
         self._headers = {"Authorization": f"Bearer {token}"}
         self._max_retries = max_retries
@@ -233,7 +234,8 @@ class GRCClient:
         return list(self.ledger.get(finding_id, {}).get("history", []))
 
     def close(self) -> None:
-        self._http.close()
+        if self._owns_http:  # never close a client the caller handed us
+            self._http.close()
 
     # ------------------------------------------------------------ http
 

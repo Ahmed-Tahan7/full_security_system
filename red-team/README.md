@@ -12,3 +12,26 @@ against a live Docker lab (OWASP Juice Shop). 41 passing pytest tests.
 
 ## Checks implemented
 See `redteam/verify/` for all 31 checks (one file per check).
+
+# Track A — Agent, GRC integration & reporting
+
+## Run it
+```
+pip install -r requirements.txt
+cp .env.example .env                 # set the tokens
+docker compose up -d --build         # Juice Shop (AST-002) + GRC on 127.0.0.1
+python -m redteam.cli profile        # GRC's register, ranked for Red
+python -m redteam.cli hello          # exit gate: read profile, POST one mock finding
+python -m redteam.cli run --run-id RUN-2026-001 --no-llm
+```
+`run` shows the plan, asks for an approver and approval, then executes.
+Ctrl+C stops it after the current action. Evidence goes to `runs/<run-id>/`
+(events, run state, findings as GRC JSON and as SARIF). Drop `--no-llm`
+after `docker compose --profile llm up -d` and pulling a model.
+
+## Modules
+- `redteam/agent/graph.py` — A1 LangGraph loop: recon, plan, approval gate, act, interpret, finish
+- `redteam/agent/priority.py`, `state.py` — A2 target ranking, sessions, seen payloads, chains
+- `redteam/integration/grc_client.py` — A3 the only code that talks to GRC
+- `redteam/report/` — A4 Finding seam, GRC JSON, SARIF 2.1.0, chain_steps mapping
+- `redteam/cli.py` — operator CLI

@@ -1,0 +1,35 @@
+# Red Team lab: target + GRC (+ optional local model), all on this machine only.
+#
+#   cp .env.example .env               # then edit the tokens
+#   docker compose up -d --build       # Juice Shop + GRC
+#   docker compose --profile llm up -d # also Ollama, then:
+#   docker compose exec ollama ollama pull llama3.1
+#
+# Every port binds to 127.0.0.1, so nothing here is reachable from the network.
+services:
+  juice-shop:                      # AST-002, the web target
+    image: bkimminich/juice-shop:v17.1.1
+    ports: ["127.0.0.1:3000:3000"]
+
+  grc:                             # the real GRC app from ../grc, on SQLite
+    build: ../grc
+    environment:
+      DATABASE_URL: sqlite:////data/grc.db
+      SERVICE_TOKENS: ${SERVICE_TOKENS:?set SERVICE_TOKENS in .env}
+      SEED_ON_STARTUP: "1"
+    volumes: ["grc-data:/data"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 12
+
+  ollama:                          # local model for the planner (optional)
+    image: ollama/ollama:0.5.7
+    profiles: ["llm"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama-models:/root/.ollama"]
+
+volumes:
+  grc-data:
+  ollama-models:
