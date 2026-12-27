@@ -7,10 +7,13 @@ Operator CLI for the Red agent. Run from red-team/:
   python -m redteam.cli run --run-id RUN-2026-001
                                                 plan -> you approve -> run;
                                                 Ctrl+C stops it mid-run
+  python -m redteam.cli report runs/RUN-2026-001 [--ground-truth gt.json]
+                                                rewrite the reports offline
 
 Settings come from the environment, or red-team/.env (see .env.example).
 Every run writes its evidence to runs/<run-id>/: events, run state, the
-findings as GRC JSON, and the same findings as SARIF.
+findings as GRC JSON and SARIF, a technical report and an
+executive summary.
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ from redteam.integration.grc_client import (
     DEFAULT_BASE_URL, GRCAuthError, GRCClient, GRCError, GRCUnavailableError,
 )
 from redteam.report.finding import Finding, build_finding
+from redteam.report.generator import TraceabilityError, write_reports
 from redteam.report.json_exporter import to_grc_json
 from redteam.report.sarif_exporter import to_sarif
 
@@ -137,7 +141,22 @@ def cmd_run(agent: RedTeamAgent, grc: Optional[GRCClient], out_dir: Path, approv
           f"{m.get('total_seconds', 0)}s", file=out)
     for p in result.get("posts", []):
         print(f"  GRC: {p['finding_id']} -> {p['status']}", file=out)
+    try:
+        write_reports(out_dir)
+    except TraceabilityError as exc:  # evidence is saved either way
+        print(f"report NOT written, traceability check failed: {exc}", file=out)
     print(f"evidence written to {out_dir}", file=out)
+    return 0
+
+
+def cmd_report(run_dir: Path, ground_truth: Optional[Path], out: TextIO) -> int:
+    try:
+        paths = write_reports(run_dir, ground_truth)
+    except TraceabilityError as exc:
+        print(f"error: traceability check failed: {exc}", file=sys.stderr)
+        return 1
+    for path in paths.values():
+        print(f"wrote {path}", file=out)
     return 0
 
 
@@ -152,8 +171,10 @@ def _write_evidence(agent: RedTeamAgent, grc: Optional[GRCClient], result: dict,
     (out_dir / "findings.json").write_text(json.dumps(payloads, indent=2))
     (out_dir / "findings.sarif").write_text(json.dumps(to_sarif(payloads), indent=2))
     (out_dir / "summary.json").write_text(json.dumps(
-        {k: result.get(k) for k in ("status", "halt_reason", "approver", "planner", "metrics",
-                                    "posts", "inconclusive", "excluded")}, indent=2, default=str))
+        {"run_id": agent.run_id}
+        | {k: result.get(k) for k in ("status", "halt_reason", "approver", "planner", "metrics",
+                                      "posts", "inconclusive", "excluded", "queue", "plan", "approved")},
+        indent=2, default=str))
     agent.run_state.save(out_dir / "run_state.json")
 
 
@@ -176,8 +197,13 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
     r.add_argument("--max-steps", type=int, default=10)
     r.add_argument("--max-seconds", type=float, default=600.0)
     r.add_argument("--out", type=Path, help="evidence dir (default runs/<run-id>)")
+    rep = sub.add_parser("report", help="(re)write the reports for a saved run")
+    rep.add_argument("run_dir", type=Path, help="runs/<run-id>")
+    rep.add_argument("--ground-truth", type=Path, help="JSON list of {asset_id, cwe_id, description} (V4)")
     args = p.parse_args(argv)
 
+    if args.cmd == "report":  # offline: no GRC needed
+        return cmd_report(args.run_dir, args.ground_truth, out)
     if not os.getenv("GRC_RED_TOKEN"):
         print("error: GRC_RED_TOKEN is not set (copy .env.example to .env)", file=sys.stderr)
         return 2

@@ -108,3 +108,21 @@ def test_dotenv_never_overrides_real_env(tmp_path, monkeypatch):
     assert os.environ["RT_A"] == "from-env" and os.environ["RT_B"] == "from-file"
     assert "RT_C" not in os.environ
     monkeypatch.delenv("RT_B")
+
+
+def test_run_writes_both_reports(grc_app, tmp_path):
+    code, _ = _run(grc_app, ["run", "--run-id", "RUN-2026-054", "--no-llm", "--out", str(tmp_path)],
+                   answers=["ahmed", "a"], executor=_executor([]))
+    assert code == 0
+    assert "# Technical report — RUN-2026-054" in (tmp_path / "technical_report.md").read_text(encoding="utf-8")
+    assert "Approved by ahmed" in (tmp_path / "executive_summary.md").read_text(encoding="utf-8")
+
+
+def test_report_command_needs_no_grc_token(grc_app, tmp_path, monkeypatch):
+    _run(grc_app, ["run", "--run-id", "RUN-2026-055", "--no-llm", "--out", str(tmp_path)],
+         answers=["ahmed", "a"], executor=_executor([]))
+    (tmp_path / "technical_report.md").unlink()
+    monkeypatch.delenv("GRC_RED_TOKEN")
+    out = io.StringIO()
+    assert main(["report", str(tmp_path)], out=out) == 0
+    assert (tmp_path / "technical_report.md").exists()
