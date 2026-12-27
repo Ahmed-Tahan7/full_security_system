@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "finding.schema.json",
+  "title": "Finding",
+  "description": "POST /api/v1/findings (Red -> GRC). Also exported as SARIF 2.1.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "finding_id",
+    "exercise_run_id",
+    "target_asset",
+    "cwe_id",
+    "stride_category",
+    "mitre_technique_id",
+    "cvss_vector",
+    "exploit_status",
+    "verified_poc",
+    "version",
+    "timestamp"
+  ],
+  "properties": {
+    "finding_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "exercise_run_id": {
+      "type": "string",
+      "pattern": "^RUN-\\d{4}-\\d{3}$"
+    },
+    "target_asset": {
+      "type": "string",
+      "pattern": "^AST-\\d{3}$"
+    },
+    "cwe_id": {
+      "type": "string",
+      "pattern": "^CWE-\\d+$"
+    },
+    "stride_category": {
+      "enum": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ]
+    },
+    "mitre_technique_id": {
+      "type": "string",
+      "pattern": "^T\\d{4}(\\.\\d{3})?$"
+    },
+    "cvss_vector": {
+      "type": "string",
+      "pattern": "^CVSS:(3\\.[01]|4\\.0)/.+"
+    },
+    "exploit_status": {
+      "enum": [
+        "confirmed",
+        "unconfirmed",
+        "disproved"
+      ]
+    },
+    "verified_poc": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Proof of concept used for verification and for Blue's virtual-patch replay. Required when confirmed."
+    },
+    "chain_steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step",
+          "domain",
+          "action",
+          "verified"
+        ],
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "domain": {
+            "enum": [
+              "web",
+              "business_logic",
+              "llm_ml",
+              "mobile_api"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "State snapshot at this step (no secrets)."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "A step only counts once its own verification passed."
+          }
+        }
+      },
+      "description": "Ordered steps for multi-step findings."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "ISO 8601 UTC"
+    }
+  },
+  "if": {
+    "properties": {
+      "exploit_status": {
+        "const": "confirmed"
+      }
+    },
+    "required": [
+      "exploit_status"
+    ]
+  },
+  "then": {
+    "properties": {
+      "verified_poc": {
+        "type": "object"
+      }
+    }
+  }
+}

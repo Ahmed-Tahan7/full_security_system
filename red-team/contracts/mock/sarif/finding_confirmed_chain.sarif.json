@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "capstone-red-agent",
+          "version": "0.1.0",
+          "rules": [
+            {
+              "id": "CWE-89",
+              "name": "SqlInjection",
+              "shortDescription": {
+                "text": "SQL injection"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CWE-89",
+          "level": "error",
+          "message": {
+            "text": "Confirmed SQL injection chained into IDOR (finding 3f2b8c1e-5a6d-4e7f-9b1a-2c3d4e5f6a7b)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "AST-002"
+                }
+              }
+            }
+          ],
+          "codeFlows": [
+            {
+              "threadFlows": [
+                {
+                  "locations": [
+                    {
+                      "location": {
+                        "message": {
+                          "text": "Step 1 (web): SQL injection point in product search"
+                        },
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "AST-002"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "location": {
+                        "message": {
+                          "text": "Step 2 (business_logic): IDOR on another user's basket"
+                        },
+                        "physicalLocation": {
+                          "artifactLocation": {
+                            "uri": "AST-002"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "finding_id": "3f2b8c1e-5a6d-4e7f-9b1a-2c3d4e5f6a7b",
+            "exercise_run_id": "RUN-2026-001",
+            "exploit_status": "confirmed"
+          }
+        }
+      ]
+    }
+  ]
+}

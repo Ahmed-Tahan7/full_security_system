@@ -1,0 +1,37 @@
+{
+  "finding_id": "3f2b8c1e-5a6d-4e7f-9b1a-2c3d4e5f6a7b",
+  "exercise_run_id": "RUN-2026-001",
+  "target_asset": "ASSET-2",
+  "cwe_id": "CWE-89",
+  "stride_category": "Information disclosure",
+  "mitre_technique_id": "T1190",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+  "exploit_status": "confirmed",
+  "verified_poc": {
+    "type": "blind_sqli_time_based",
+    "request": "GET /rest/products/search?q=<payload>",
+    "evidence_ref": "EV-0001"
+  },
+  "chain_steps": [
+    {
+      "step": 1,
+      "domain": "web",
+      "action": "Identify SQL injection point in product search",
+      "state": {
+        "session": "anonymous"
+      },
+      "verified": true
+    },
+    {
+      "step": 2,
+      "domain": "business_logic",
+      "action": "Use extracted data to access another user's basket (IDOR)",
+      "state": {
+        "session": "user-low-priv"
+      },
+      "verified": true
+    }
+  ],
+  "version": 1,
+  "timestamp": "2026-11-30T10:15:00Z"
+}
