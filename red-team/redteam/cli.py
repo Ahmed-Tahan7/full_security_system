@@ -9,6 +9,9 @@ Operator CLI for the Red agent. Run from red-team/:
                                                 Ctrl+C stops it mid-run
   python -m redteam.cli report runs/RUN-2026-001 [--ground-truth gt.json]
                                                 rewrite the reports offline
+  python -m redteam.cli retest runs/RUN-2026-001
+                                                V5: re-run confirmed findings,
+                                                repost as disproved if fixed
 
 Settings come from the environment, or red-team/.env (see .env.example).
 Every run writes its evidence to runs/<run-id>/: events, run state, the
@@ -26,7 +29,7 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional, TextIO
 
-from redteam.agent.graph import RedTeamAgent
+from redteam.agent.graph import RedTeamAgent, build_target_action
 from redteam.agent.llm import OllamaLLM
 from redteam.agent.priority import rank_targets
 from redteam.integration.grc_client import (
@@ -127,12 +130,7 @@ def cmd_run(agent: RedTeamAgent, grc: Optional[GRCClient], out_dir: Path, approv
     result: dict = {}
     worker = threading.Thread(target=lambda: result.update(agent.approve(approver, ids)), daemon=True)
     worker.start()
-    while worker.is_alive():
-        try:
-            worker.join(0.2)
-        except KeyboardInterrupt:
-            agent.stop("operator pressed Ctrl+C")
-            print("\nstopping after the current action...", file=out)
+    wait_with_stop(worker, agent, out)
 
     _write_evidence(agent, grc, result, out_dir)
     m = result.get("metrics", {})
@@ -149,6 +147,69 @@ def cmd_run(agent: RedTeamAgent, grc: Optional[GRCClient], out_dir: Path, approv
     return 0
 
 
+def cmd_retest(grc: GRCClient, run_dir: Path, finding_ids: list[str], executor,
+               credentials: dict[str, str], out: TextIO) -> int:
+    """V5: re-run each confirmed finding's exact action from a saved run.
+    Fixed -> repost as "disproved" at the next version. Still vulnerable ->
+    nothing posted. Errors/timeouts -> inconclusive, nothing posted."""
+    summary = json.loads((run_dir / "summary.json").read_text())
+    events = json.loads((run_dir / "events.json").read_text())
+    findings = json.loads((run_dir / "findings.json").read_text())
+    run_id = summary.get("run_id") or run_dir.name
+    approved = {a["id"]: a for a in summary.get("approved") or []}
+    action_for = {e["finding_id"]: approved.get(e["action"])
+                  for e in events if e["type"] == "interpretation" and e.get("finding_id")}
+
+    targets = [f for f in findings if f["exploit_status"] == "confirmed"
+               and (not finding_ids or f["finding_id"] in finding_ids)]
+    if not targets:
+        print("no confirmed findings to retest in this run", file=out)
+        return 1
+
+    records, definite = [], True
+    for f in targets:
+        fid = f["finding_id"]
+        rec = {"at": _now(), "finding_id": fid, "cwe_id": f["cwe_id"], "target_asset": f["target_asset"]}
+        action = action_for.get(fid)
+        if action is None:
+            rec |= {"outcome": "inconclusive", "reason": "the run's evidence doesn't say which action found this"}
+        else:
+            rec["action"] = action["id"]
+            try:
+                target_action = build_target_action(action, run_id, credentials)
+
+                def rerun(_poc, ta=target_action):
+                    obs = executor(ta)
+                    return obs.body if obs.status == "ok" else {"error": obs.error}
+
+                result = grc.retest(fid, rerun)
+                rec |= {"outcome": "still_vulnerable" if result.still_vulnerable else "fixed",
+                        "posted": result.post.status, "version": result.post.version}
+            except (GRCError, ValueError) as exc:  # inconclusive, no stored version, missing creds
+                rec |= {"outcome": "inconclusive", "reason": str(exc)}
+            except Exception as exc:  # the check itself blew up: still not proof of a fix
+                rec |= {"outcome": "inconclusive", "reason": f"{type(exc).__name__}: {exc}"}
+        definite &= rec["outcome"] != "inconclusive"
+        records.append(rec)
+        print(f"{fid}  {f['cwe_id']} on {f['target_asset']}: {rec['outcome']}"
+              + (f" -> GRC {rec['posted']} v{rec['version']}" if rec.get("posted") not in (None, "skipped") else "")
+              + (f" ({rec['reason']})" if rec.get("reason") else ""), file=out)
+
+    path = run_dir / "retests.json"
+    history = json.loads(path.read_text()) if path.exists() else []
+    path.write_text(json.dumps(history + records, indent=2))
+    try:
+        write_reports(run_dir)
+    except TraceabilityError as exc:
+        print(f"report NOT rewritten: {exc}", file=out)
+    return 0 if definite else 1
+
+
+def _now() -> str:
+    from redteam.report.json_exporter import utc_now_iso
+    return utc_now_iso()
+
+
 def cmd_report(run_dir: Path, ground_truth: Optional[Path], out: TextIO) -> int:
     try:
         paths = write_reports(run_dir, ground_truth)
@@ -158,6 +219,18 @@ def cmd_report(run_dir: Path, ground_truth: Optional[Path], out: TextIO) -> int:
     for path in paths.values():
         print(f"wrote {path}", file=out)
     return 0
+
+
+def wait_with_stop(worker, agent, out: TextIO) -> None:
+    """Wait for the run; Ctrl+C asks the agent to stop after the current
+    action and keeps waiting, so evidence is still written. A second Ctrl+C
+    is handled the same way rather than abandoning the run half-recorded."""
+    while worker.is_alive():
+        try:
+            worker.join(0.2)
+        except KeyboardInterrupt:
+            agent.stop("operator pressed Ctrl+C")
+            print("\nstopping after the current action...", file=out)
 
 
 def _write_evidence(agent: RedTeamAgent, grc: Optional[GRCClient], result: dict, out_dir: Path) -> None:
@@ -200,6 +273,9 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
     rep = sub.add_parser("report", help="(re)write the reports for a saved run")
     rep.add_argument("run_dir", type=Path, help="runs/<run-id>")
     rep.add_argument("--ground-truth", type=Path, help="JSON list of {asset_id, cwe_id, description} (V4)")
+    rt = sub.add_parser("retest", help="V5: re-run a saved run's confirmed findings, repost if fixed")
+    rt.add_argument("run_dir", type=Path, help="runs/<run-id>")
+    rt.add_argument("--finding", action="append", default=[], help="finding_id (repeatable); default all confirmed")
     args = p.parse_args(argv)
 
     if args.cmd == "report":  # offline: no GRC needed
@@ -207,7 +283,10 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
     if not os.getenv("GRC_RED_TOKEN"):
         print("error: GRC_RED_TOKEN is not set (copy .env.example to .env)", file=sys.stderr)
         return 2
-    grc = GRCClient.from_env(http=http) if http is not None else GRCClient.from_env()
+    # The posting ledger is kept on disk so a later process (a retest, a rerun
+    # after a crash) knows what GRC already holds and never double-posts.
+    ledger = Path(os.getenv("RED_GRC_LEDGER") or RED_ROOT / "runs" / "grc_ledger.json")
+    grc = GRCClient.from_env(http=http, ledger_path=ledger)
     try:
         if args.cmd == "profile":
             return cmd_profile(grc, out)
@@ -216,9 +295,11 @@ def main(argv: Optional[list[str]] = None, *, http=None, executor=None, llm=None
 
         if executor is None:
             from redteam.transport.target_action import execute as executor
+        creds = {k: v for k, v in (("email", os.getenv("LAB_EMAIL")), ("password", os.getenv("LAB_PASSWORD"))) if v}
+        if args.cmd == "retest":
+            return cmd_retest(grc, args.run_dir, args.finding, executor, creds, out)
         if llm is None and not args.no_llm:
             llm = OllamaLLM()
-        creds = {k: v for k, v in (("email", os.getenv("LAB_EMAIL")), ("password", os.getenv("LAB_PASSWORD"))) if v}
         agent = RedTeamAgent(
             args.run_id, executor=executor, llm=None if args.no_llm else llm,
             grc=grc if not args.no_post else None,

@@ -120,3 +120,22 @@ def test_json_and_sarif_accepted_by_real_grc_model(check, chain):
     data = _reconstruct_like_grc(result)
     data.setdefault("verified_poc", None)
     FindingIn(**data)  # SARIF path
+
+
+# --- official OASIS SARIF 2.1.0 schema: what standard viewers expect -------
+
+def _sarif_validator():
+    from jsonschema import Draft4Validator
+    schema_path = Path(__file__).resolve().parents[1] / "schemas" / "sarif-schema-2.1.0.json"
+    return Draft4Validator(json.loads(schema_path.read_text()))
+
+
+@pytest.mark.parametrize("logs", [
+    lambda: to_sarif(_payload("xss")),
+    lambda: to_sarif(_payload(chain=True)),
+    lambda: to_sarif([_payload(c) for c in ("xss", "ssrf", "idor", "sqli")]),
+    lambda: to_sarif([]),
+])
+def test_export_is_valid_against_official_sarif_schema(logs):
+    errors = list(_sarif_validator().iter_errors(logs()))
+    assert errors == [], [e.message for e in errors[:3]]

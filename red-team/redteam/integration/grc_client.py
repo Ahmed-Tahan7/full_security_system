@@ -68,6 +68,10 @@ class GRCUnavailableError(GRCError):
     """Network errors / 5xx / 429 persisted through every retry."""
 
 
+class RetestInconclusiveError(GRCError):
+    """The re-run errored or didn't say confirmed true/false. Nothing posted."""
+
+
 # ----------------------------------------------------------------- results
 
 @dataclass
@@ -215,7 +219,13 @@ class GRCClient:
             raise GRCError(f"{finding_id} is {original.exploit_status!r}; only confirmed findings are retested")
 
         rerun_result = rerun(original.verified_poc)
-        still_vulnerable = bool(rerun_result.get("confirmed"))
+        # Only a definite answer counts. A timeout or error is not proof the
+        # weakness is fixed, so nothing is posted (it would read as "disproved").
+        if not isinstance(rerun_result, dict) or not isinstance(rerun_result.get("confirmed"), bool):
+            raise RetestInconclusiveError(
+                f"{finding_id}: retest gave no definite result ({rerun_result!r:.200}); nothing posted"
+            )
+        still_vulnerable = rerun_result["confirmed"]
         if still_vulnerable:
             post = PostResult("skipped", finding_id, entry["stored_version"],
                               reason="retest still confirms the weakness; status unchanged")

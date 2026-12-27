@@ -37,6 +37,7 @@ class RunEvidence:
     events: list[dict]
     findings: list[dict]
     ground_truth: Optional[list[dict]] = None
+    retests: list[dict] = field(default_factory=list)
     by_type: dict[str, list[dict]] = field(default_factory=dict)
 
     def __post_init__(self):
@@ -60,6 +61,7 @@ def load_run(run_dir: Path, ground_truth: Optional[Path] = None) -> RunEvidence:
         events=json.loads((run_dir / "events.json").read_text()),
         findings=json.loads((run_dir / "findings.json").read_text()),
         ground_truth=json.loads(Path(ground_truth).read_text()) if ground_truth else None,
+        retests=json.loads((run_dir / "retests.json").read_text()) if (run_dir / "retests.json").exists() else [],
     )
 
 
@@ -226,6 +228,17 @@ def technical_report(run: RunEvidence) -> str:
               + _cite(interp["id"]))
         w("")
 
+    if run.retests:
+        w("## Retests\n")
+        w("| When | Finding | Weakness | Outcome | GRC |")
+        w("|---|---|---|---|---|")
+        for r in run.retests:
+            grc_col = (f"{r['posted']} v{r['version']}" if r.get("posted") not in (None, "skipped")
+                       else "nothing posted")
+            outcome = r["outcome"] + (f" ({r['reason']})" if r.get("reason") else "")
+            w(f"| {r['at']} | `{r['finding_id'][:8]}` | {r['cwe_id']} on {r['target_asset']} | {outcome} | {grc_col} |")
+        w("")
+
     w("## Inconclusive and failed checks\n")
     interps = {e["action"]: e for e in run.of("interpretation")}
     obs_by_action = {e["action"]: e for e in run.of("observation")}
@@ -321,6 +334,11 @@ def executive_summary(run: RunEvidence) -> str:
     else:
         w("**No confirmed weaknesses.** This does not mean none exist; see the gaps below.")
     w("")
+    if run.retests:
+        latest = {r["finding_id"]: r["outcome"] for r in run.retests}
+        counts = {o: list(latest.values()).count(o) for o in ("fixed", "still_vulnerable", "inconclusive")}
+        w(f"**Retest:** {counts['fixed']} fixed, {counts['still_vulnerable']} still vulnerable, "
+          f"{counts['inconclusive']} inconclusive (latest result per finding).\n")
     w("**What was not covered**\n")
     gaps = [f"{r['asset_id']}: {', '.join(r['untested'])}" for r in cov["rows"] if r["untested"]]
     if cov["untargetable"]:

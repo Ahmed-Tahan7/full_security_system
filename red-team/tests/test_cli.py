@@ -15,8 +15,9 @@ SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "contracts" / "schema
 
 
 @pytest.fixture(autouse=True)
-def env(monkeypatch):
+def env(monkeypatch, tmp_path):
     monkeypatch.setenv("GRC_RED_TOKEN", RED_TOKEN)
+    monkeypatch.setenv("RED_GRC_LEDGER", str(tmp_path / "ledger" / "grc_ledger.json"))
     monkeypatch.setenv("RED_TARGET_URLS", "AST-002=http://127.0.0.1:3000")
     monkeypatch.delenv("LAB_EMAIL", raising=False)
     monkeypatch.delenv("LAB_PASSWORD", raising=False)
@@ -126,3 +127,96 @@ def test_report_command_needs_no_grc_token(grc_app, tmp_path, monkeypatch):
     out = io.StringIO()
     assert main(["report", str(tmp_path)], out=out) == 0
     assert (tmp_path / "technical_report.md").exists()
+
+
+# ----------------------------------------------------------- V5 retest
+
+def _first_run(grc_app, tmp_path, run_id="RUN-2026-070", extra=()):
+    code, _ = _run(grc_app, ["run", "--run-id", run_id, "--no-llm", "--out", str(tmp_path), *extra],
+                   answers=["ahmed", "a"], executor=_executor([]))
+    assert code == 0
+    return json.loads((tmp_path / "findings.json").read_text())[0]
+
+
+def _retest(grc_app, tmp_path, executor):
+    out = io.StringIO()
+    code = main(["retest", str(tmp_path)], http=grc_app, executor=executor, out=out)
+    return code, out.getvalue()
+
+
+def _fixed(action):
+    return Observation("ok", body={"confirmed": False})
+
+
+def test_retest_fixed_reposts_disproved_in_a_new_process(grc_app, tmp_path):
+    finding = _first_run(grc_app, tmp_path)
+    reran = []
+    code, text = _retest(grc_app, tmp_path, lambda a: reran.append(a) or _fixed(a))
+    assert code == 0, text
+    assert "fixed -> GRC accepted v2" in text
+    assert [(a.target_asset, a.request["check"], a.exercise_run_id) for a in reran] == [
+        ("AST-002", "sqli", "RUN-2026-070")]  # the exact action that found it
+    records = json.loads((tmp_path / "retests.json").read_text())
+    assert records[0]["finding_id"] == finding["finding_id"] and records[0]["outcome"] == "fixed"
+    assert "## Retests" in (tmp_path / "technical_report.md").read_text(encoding="utf-8")
+    assert "1 fixed" in (tmp_path / "executive_summary.md").read_text(encoding="utf-8")
+
+
+def test_retest_still_vulnerable_posts_nothing(grc_app, tmp_path):
+    _first_run(grc_app, tmp_path, "RUN-2026-071")
+    code, text = _retest(grc_app, tmp_path, lambda a: Observation("ok", body={"confirmed": True}))
+    assert code == 0 and "still_vulnerable" in text and "GRC accepted" not in text
+
+
+@pytest.mark.parametrize("executor", [
+    lambda a: Observation("error", error="lab timeout"),
+    lambda a: (_ for _ in ()).throw(RuntimeError("playwright crashed")),
+])
+def test_retest_error_is_inconclusive_never_disproved(grc_app, tmp_path, executor):
+    _first_run(grc_app, tmp_path, "RUN-2026-072")
+    code, text = _retest(grc_app, tmp_path, executor)
+    assert code == 1 and "inconclusive" in text and "GRC accepted" not in text
+
+
+def test_retest_of_a_run_never_posted_is_inconclusive(grc_app, tmp_path):
+    _first_run(grc_app, tmp_path, "RUN-2026-073", extra=("--no-post",))
+    code, text = _retest(grc_app, tmp_path, _fixed)
+    assert code == 1 and "no stored version in GRC" in text
+
+
+def test_second_retest_history_accumulates(grc_app, tmp_path):
+    _first_run(grc_app, tmp_path, "RUN-2026-074")
+    _retest(grc_app, tmp_path, lambda a: Observation("ok", body={"confirmed": True}))
+    _retest(grc_app, tmp_path, _fixed)
+    outcomes = [r["outcome"] for r in json.loads((tmp_path / "retests.json").read_text())]
+    assert outcomes == ["still_vulnerable", "fixed"]
+
+
+# ----------------------------------------------------------- Ctrl+C
+
+def test_ctrl_c_stops_the_agent_and_keeps_waiting():
+    from redteam.cli import wait_with_stop
+
+    class Worker:
+        def __init__(self):
+            self.joins = 0
+
+        def is_alive(self):
+            return self.joins < 3
+
+        def join(self, timeout):
+            self.joins += 1
+            if self.joins == 1:
+                raise KeyboardInterrupt
+
+    class Agent:
+        reasons = []
+
+        def stop(self, reason):
+            self.reasons.append(reason)
+
+    out, agent, worker = io.StringIO(), Agent(), Worker()
+    wait_with_stop(worker, agent, out)
+    assert agent.reasons == ["operator pressed Ctrl+C"]
+    assert worker.joins == 3  # kept waiting until the run finished and wrote evidence
+    assert "stopping after the current action" in out.getvalue()

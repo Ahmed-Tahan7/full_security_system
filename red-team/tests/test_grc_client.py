@@ -223,3 +223,14 @@ def test_invalid_payload_never_leaves_the_client():
 def test_token_required():
     with pytest.raises(ValueError, match="token"):
         GRCClient(token="")
+
+
+@pytest.mark.parametrize("rerun_result", [{"error": "lab timeout"}, {"confirmed": None}, None, {}])
+def test_retest_without_definite_result_posts_nothing(grc, rerun_result):
+    from redteam.integration.grc_client import RetestInconclusiveError
+    f = _confirmed()
+    grc.post_finding(f)
+    with pytest.raises(RetestInconclusiveError):
+        grc.retest(f.finding_id, lambda poc: rerun_result)
+    assert grc.ledger[f.finding_id]["stored_version"] == 1  # nothing reposted
+    assert [h["exploit_status"] for h in grc.history(f.finding_id)] == ["confirmed"]

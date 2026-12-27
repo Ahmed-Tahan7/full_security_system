@@ -24,12 +24,17 @@ python -m redteam.cli profile        # GRC's register, ranked for Red
 python -m redteam.cli hello          # exit gate: read profile, POST one mock finding
 python -m redteam.cli run --run-id RUN-2026-001 --no-llm
 python -m redteam.cli report runs/RUN-2026-001 --ground-truth gt.json   # V4, optional
+python -m redteam.cli retest runs/RUN-2026-001   # V5: after remediation
 ```
 `run` shows the plan, asks for an approver and approval, then executes.
 Ctrl+C stops it after the current action. Evidence goes to `runs/<run-id>/`
 (events, run state, findings as GRC JSON and as SARIF, `technical_report.md`,
 `executive_summary.md`). Every claim in the reports cites an `EV-NNNN` event;
-a report that cites a missing event, or has a finding with no evidence, is refused. Drop `--no-llm`
+a report that cites a missing event, or has a finding with no evidence, is refused.
+`retest` re-runs the exact action behind each confirmed finding: fixed findings are
+reposted to GRC as `disproved` at the next version; a timeout or error is recorded as
+inconclusive and nothing is posted. GRC's posting ledger is kept in
+`runs/grc_ledger.json`, so nothing is ever double-posted across runs. Drop `--no-llm`
 after `docker compose --profile llm up -d` and pulling a model.
 
 ## Modules

@@ -359,15 +359,7 @@ class RedTeamAgent:
         return None
 
     def _target_action(self, action: dict) -> TargetAction:
-        request = {"check": action["check"], "base_url": action["base_url"]}
-        if action["check"] == "xss":
-            request["param"] = "q"
-        if action["check"] == "ssrf":
-            request |= {"email": self.credentials["email"], "password": self.credentials["password"]}
-        return TargetAction(kind=ActionKind.VERIFY_CHECK, target_asset=action["asset_id"],
-                            exercise_run_id=self.run_id,
-                            session_key=(action["asset_id"], self.credentials.get("email", "anonymous"), self.run_id),
-                            request=request)
+        return build_target_action(action, self.run_id, self.credentials)
 
     def _note(self, action: dict, verdict: str, o: dict) -> dict:
         fallback = {"text": f"{action['check']} on {action['asset_id']}: {verdict} "
@@ -413,6 +405,24 @@ def _item_dict(i) -> dict:
 
 def _payload_key(action: dict) -> str:
     return f"{action.get('base_url', '')}|{action['check']}"
+
+
+def build_target_action(action: dict, run_id: str, credentials: dict[str, str]) -> TargetAction:
+    """One plan item -> the exact TargetAction Track B runs. Shared by the
+    agent and by retest, so a retest re-runs precisely what the run did.
+    Credentials come from the caller (the environment), never from saved
+    evidence, which only holds fingerprints."""
+    request = {"check": action["check"], "base_url": action["base_url"]}
+    if action["check"] == "xss":
+        request["param"] = "q"
+    if action["check"] == "ssrf":
+        if not {"email", "password"} <= set(credentials):
+            raise ValueError("ssrf needs lab credentials (LAB_EMAIL / LAB_PASSWORD)")
+        request |= {"email": credentials["email"], "password": credentials["password"]}
+    return TargetAction(kind=ActionKind.VERIFY_CHECK, target_asset=action["asset_id"],
+                        exercise_run_id=run_id,
+                        session_key=(action["asset_id"], credentials.get("email", "anonymous"), run_id),
+                        request=request)
 
 
 def make_run_id(year: int, seq: int) -> str:
