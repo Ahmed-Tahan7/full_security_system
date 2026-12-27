@@ -1,6 +1,17 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-.env
 .venv/
 backups/
+
+# Secrets. Only the .env.example files, which hold no real values, are shared.
+.env
+.env.*
+!.env.example
+secrets
+secrets.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.db
