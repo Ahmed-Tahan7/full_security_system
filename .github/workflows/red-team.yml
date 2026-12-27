@@ -1,0 +1,53 @@
+name: red-team
+
+on:
+  pull_request:
+    paths:
+      - "red-team/**"
+      - "grc/contracts/**"
+      - "grc/app/schemas_events.py"
+      - ".github/workflows/red-team.yml"
+  push:
+    branches: [main]
+    paths:
+      - "red-team/**"
+      - "grc/contracts/**"
+      - "grc/app/schemas_events.py"
+      - ".github/workflows/red-team.yml"
+
+jobs:
+  contracts-in-sync:
+    # red-team/contracts is a read-only copy of grc/contracts. Fail if it drifts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Schemas and mocks match GRC
+        run: |
+          diff -r grc/contracts/schemas red-team/contracts/schemas
+          diff -r grc/contracts/mock red-team/contracts/mock
+          diff grc/contracts/openapi.json red-team/contracts/openapi.json
+
+  offline-tests:
+    # Tests that need no lab: guardrails (allowlist, transport client) and the
+    # A4 seam (JSON / SARIF / chain_steps round trips against the schema).
+    # Lab-dependent checks need Juice Shop and are run locally for now.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: red-team
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: red-team/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: pytest (offline)
+        run: >
+          python -m pytest -q
+          tests/test_allowlist.py
+          tests/test_client.py
+          tests/test_json_exporter.py
+          tests/test_sarif_exporter.py
+          tests/test_chain_steps.py

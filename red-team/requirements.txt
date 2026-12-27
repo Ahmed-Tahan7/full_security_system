@@ -1,0 +1,6 @@
+# Red Team platform (CNC 418)
+httpx>=0.28            # B1 transport client
+playwright>=1.40       # B1 browser driver; run `playwright install chromium` after
+jsonschema>=4.18       # A4 schema validation (Draft 2020-12)
+pydantic>=2            # validating against GRC's FindingIn model in tests
+pytest>=8
